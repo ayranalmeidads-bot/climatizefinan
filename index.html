@@ -10,7 +10,7 @@
 <link href="ui-v23.css?v=20261117.2340" rel="stylesheet"/>
 <link href="legal.css?v=20261117.2350" rel="stylesheet"/>
 <link href="ajuda-beta10.css?v=1.0.1" rel="stylesheet"/><link href="senha-visibilidade.css?v=beta1.0-ui1" rel="stylesheet"/>
-<link href="marketing.css?v=20261128.rc1" rel="stylesheet"/><link href="control-v24.css?v=20261118.2400" rel="stylesheet"/>
+<link href="marketing.css?v=20261128.rc3" rel="stylesheet"/><link href="control-v24.css?v=20261118.2400" rel="stylesheet"/>
 <!-- PWA Manifest -->
 <link href="manifest.json?v=20261114.22" rel="manifest"/>
 <!-- Chart.js para Gráficos -->
@@ -333,7 +333,7 @@
   <select id="mkt-layout" hidden aria-hidden="true" tabindex="-1"><option value="1">Serviço em destaque</option><option value="2">Antes e depois</option><option value="3">Mosaico</option><option value="4">Serviço concluído</option><option value="5">Serviços e contato</option><option value="6">Marca e confiança</option></select>
   <input type="hidden" id="mkt-formato" value="feed"/>
   <div class="marketing-step-heading"><span>2</span><strong>Adicione as fotos</strong></div>
-  <div class="marketing-field"><label for="mkt-fotos">Fotos do trabalho</label><input id="mkt-fotos" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple/><small id="mkt-upload-hint">Selecione as fotos do modelo. Toque na arte para adicionar ou substituir uma foto.</small></div>
+  <div class="marketing-field"><label for="mkt-fotos">Fotos do trabalho</label><input id="mkt-fotos" type="file" accept="image/*,.heic,.heif,.tif,.tiff,.avif,.bmp,.gif" multiple/><small id="mkt-upload-hint">Selecione as fotos. O aplicativo prepara o formato e a resolução automaticamente.</small></div>
   <div class="mkt-upload-guide"><span aria-hidden="true">✦</span><span><strong>Editar é fácil:</strong> toque na própria foto da arte. Ela abrirá ampliada, com recorte, posição e ajustes ao vivo.</span></div>
  </div>
  <div class="marketing-preview">
@@ -375,6 +375,7 @@ Eficiência</textarea></div>
   <div class="mkt-editor-full-preview"><span>Resultado na moldura, em tempo real</span><canvas id="mkt-editor-full-canvas" width="270" height="337" aria-label="Prévia da arte completa com seus ajustes"></canvas></div>
   <div class="mkt-editor-tools">
    <div class="mkt-editor-toolbar"><button type="button" id="mkt-editor-replace">Trocar foto</button><button type="button" id="mkt-editor-turn">Girar 90°</button><button type="button" id="mkt-restore">Restaurar</button></div>
+   <p id="mkt-editor-status" class="mkt-editor-status" role="status" aria-live="polite"></p>
    <div class="mkt-editor-controls">
     <label>Zoom <output id="mkt-zoom-value">100%</output><input id="mkt-zoom" type="range" min="100" max="300" value="100"/></label>
     <label>Brilho <output id="mkt-bright-value">100%</output><input id="mkt-bright" type="range" min="50" max="160" value="100"/></label>
@@ -385,7 +386,7 @@ Eficiência</textarea></div>
    </div>
   </div>
   <footer class="mkt-editor-footer"><button type="button" id="mkt-editor-cancel" class="btn-outline">Cancelar</button><button type="button" id="mkt-editor-apply" class="btn-primary">Concluir edição</button></footer>
-  <input id="mkt-slot-file" class="mkt-sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label="Enviar foto para este espaço"/>
+  <input id="mkt-slot-file" class="mkt-sr-only" type="file" accept="image/*,.heic,.heif,.tif,.tiff,.avif,.bmp,.gif" aria-label="Enviar foto para este espaço"/>
  </section>
 </div>
 </main>
@@ -403,6 +404,7 @@ Eficiência</textarea></div>
 <details><summary>Como criar uma arte para Instagram?</summary><p>Em <strong>Marketing</strong>, escolha Story, Capa de Reels ou Post. Para Post, selecione de 1 a 6 fotos e, quando disponíveis, as opções de antes e depois ou mosaico. Toque nas fotos para editar o enquadramento e personalize com ou sem texto. Toque em <strong>Baixar arte PNG</strong> antes de sair. As fotos e a montagem não são salvas para continuar depois.</p></details>
 <details><summary>Como atualizar o aplicativo?</summary><p>Abra novamente o endereço do Climatize e atualize a página. Se a versão antiga continuar aparecendo, feche o aplicativo, limpe somente o cache do site no navegador e reabra. Evite apagar os dados do site sem necessidade; depois entre com o mesmo login.</p></details>
 <details><summary>Esqueci minha senha. Como recupero o acesso?</summary><p>No login, escolha <strong>Esqueci minha senha</strong>. Abra o link mais recente recebido no e-mail e siga a página para cadastrar uma nova senha. Se o link expirar, solicite outro, respeitando o intervalo de segurança do Supabase.</p></details>
+<details><summary>Por que uma foto não abre no Marketing?</summary><p>O aplicativo prepara as fotos automaticamente, sem enviá-las à nuvem. Aceita até 60 MB e 50 megapixels por foto (conforme a memória do aparelho). JPG, PNG, WebP, AVIF, BMP e GIF dependem do suporte do navegador; GIF vira foto estática. HEIC/HEIF e TIFF só abrem onde o navegador consegue decodificá-los. Se necessário, salve uma cópia em JPG ou PNG. As dimensões de saída são definidas pelo modelo, sem precisar cortar a foto antes.</p></details>
 <details><summary>Meus dados ficam salvos? E as fotos?</summary><p>As informações operacionais são armazenadas no Supabase conforme as permissões de cada conta. As fotos e os ajustes do Marketing são tratados somente no navegador e não são enviados pelo editor ao banco de dados. <strong>A montagem não é salva automaticamente</strong>: baixe a imagem PNG antes de sair ou atualizar a página, pois será necessário remontá-la depois.</p></details>
 <details><summary>Como informar um erro ou sugerir melhorias?</summary><p>Utilize o formulário abaixo. Sua mensagem aparecerá na Central do desenvolvedor quando o envio for confirmado. Acompanhe aqui o status e eventual resposta; não envie senhas, tokens, CPF nem dados sensíveis de clientes.</p></details>
 </section>
@@ -429,8 +431,8 @@ Eficiência</textarea></div>
 <script src="financeiro-v23.js?v=20261118.2410"></script>
 <script src="modulos-v23.js?v=20261128.rc1"></script>
 <script src="interface-v23.js?v=20261117.2340"></script>
-<script src="marketing.js?v=20261128.rc1" defer></script>
+<script src="marketing.js?v=20261128.rc3" defer></script>
 <script src="control-v24.js?v=20261118.2400" defer></script>
 <script src="legal-ack.js?v=20261117.2350" defer></script>
-<script src="ajuda-beta10.js?v=20261128.rc2" defer></script><script src="senha-visibilidade.js?v=beta1.0-ui1" defer></script></body>
+<script src="ajuda-beta10.js?v=20261128.rc3" defer></script><script src="senha-visibilidade.js?v=beta1.0-ui1" defer></script></body>
 </html>

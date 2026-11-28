@@ -130,3 +130,5 @@
 .mkt-choice-grid button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 .mkt-choice-grid button:disabled{opacity:.45;cursor:not-allowed}
 .mkt-count-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+.mkt-editor-status{margin:6px 0;color:#c6edf4;font-size:.8rem;line-height:1.4;overflow-wrap:anywhere}.mkt-editor-status:empty{display:none}
