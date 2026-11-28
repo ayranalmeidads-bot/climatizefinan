@@ -487,37 +487,50 @@
       const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'}),W=210,H=297;
       const teal=[7,79,85],turq=[65,183,198],light=[238,248,249],ink=[27,52,59];
       function setfill(c){doc.setFillColor(...c);}function settext(c){doc.setTextColor(...c);}
+      let logoImg=null;try{logoImg=await logo();}catch(err){console.warn('Logo não carregada no PDF',err);}
       function page(){setfill([255,255,255]);doc.rect(0,0,W,H,'F');setfill(teal);doc.rect(0,0,W,48,'F');setfill(turq);doc.rect(0,47,W,1,'F');
         doc.setFont('helvetica','bold');doc.setFontSize(8);settext([255,255,255]);doc.text('CLIMATIZE AR-CONDICIONADO',204,10,{align:'right'});doc.setFont('helvetica','normal');doc.setFontSize(7.7);
         doc.text('Tel.: (77) 99877-7658',204,18,{align:'right'});doc.text('allysonrener1999@gmail.com',204,24,{align:'right'});
         doc.text('CNPJ 44.022.609/0001-37',204,30,{align:'right'});doc.text('Téc. responsável: Allyson Rener',204,36,{align:'right'});
+        try{if(!logoImg)throw Error('Logo indisponível');doc.addImage(logoImg,'PNG',13,4,63,39);}catch{doc.setFontSize(19);doc.text('CLIMATIZE',14,25);}
         doc.setDrawColor(210,225,228);doc.line(14,282,196,282);doc.setFontSize(8);settext([80,104,110]);doc.text('Climatize · Conforto e bem-estar para cada ambiente',14,289);doc.text(`${doc.internal.getNumberOfPages()}`,196,289,{align:'right'});
       }
-      page();try{doc.addImage(await logo(),'PNG',13,4,63,39);}catch(err){console.warn('Logo não carregada no PDF',err);settext([255,255,255]);doc.setFontSize(19);doc.text('CLIMATIZE',14,25);}
-      settext(ink);doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text('ORÇAMENTO DE SERVIÇOS',14,61);
-      doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(`Nº ${code}  •  Emissão: ${dataFormatada(q.emissao)}  •  Validade: ${q.validade_dias} dias`,14,68);
-      setfill(light);doc.roundedRect(14,73,182,24,3,3,'F');settext(ink);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text(`CLIENTE: ${String(q.cliente_nome).slice(0,65)}`,19,81);
-      doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(`Telefone: ${q.cliente_telefone||'Não informado'}`,19,87);
-      const addr=doc.splitTextToSize(`Local: ${q.cliente_endereco||'A combinar'}`,169);doc.text(addr.slice(0,1),19,93);
-      let y=106;
-      const header=()=>{setfill(teal);doc.roundedRect(14,y,182,10,1.5,1.5,'F');settext([255,255,255]);doc.setFontSize(7.6);doc.setFont('helvetica','bold');doc.text('SERVIÇO / DESCRIÇÃO',18,y+6.5);doc.text('QTD.',116,y+6.5,{align:'right'});doc.text('UNITÁRIO',153,y+6.5,{align:'right'});doc.text('TOTAL',192,y+6.5,{align:'right'});y+=12;};
-      header();doc.setFont('helvetica','normal');
+      const bottom=274;let y=57;
+      const nextPage=()=>{doc.addPage();page();y=57;};
+      const ensure=h=>{if(y+h>bottom)nextPage();};
+      function font(size,bold=false,color=ink){doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);settext(color);}
+      function wrap(value,width,size,bold=false){font(size,bold);return String(value??'').split(/\r?\n/).flatMap(line=>{
+        const out=doc.splitTextToSize(line,width);return out.length?out:[''];
+      }).flatMap(line=>{const out=[];let part='';for(const ch of Array.from(line)){if(part&&doc.getTextWidth(part+ch)>width){out.push(part);part='';}part+=ch;}out.push(part);return out;});}
+      function paragraph(value,{x=18,width=174,size=9,step=4.7,bold=false,color=ink}={}){const lines=wrap(value,width,size,bold);for(const line of lines){ensure(step);font(size,bold,color);doc.text(line,x,y+step*.75);y+=step;}}
+      page();font(17,true);doc.text('ORÇAMENTO DE SERVIÇOS',14,61);y=65;
+      paragraph(`Nº ${code}  •  Emissão: ${dataFormatada(q.emissao)}  •  Validade: ${q.validade_dias} dias`,{x:14,width:182,size:9});y+=4;
+      paragraph(`CLIENTE: ${q.cliente_nome||'Não informado'}`,{bold:true});
+      paragraph(`Telefone: ${q.cliente_telefone||'Não informado'}`,{size:8});
+      paragraph(`Local: ${q.cliente_endereco||'A combinar'}`,{size:8});y+=6;
+      function heading(label){ensure(12);setfill(teal);doc.roundedRect(14,y,182,10,1.5,1.5,'F');font(9,true,[255,255,255]);doc.text(label,18,y+6.5);y+=12;}
+      heading('SERVIÇOS / DESCRIÇÕES');
       (q.itens||[]).forEach((it,idx)=>{
-        const descricao=doc.splitTextToSize(`${it.tipo} — ${it.descricao}`,89),altura=Math.max(13,descricao.length*4.3+5);
-        if(y+altura>240){doc.addPage();page();y=57;header();}
-        if(idx%2===0){setfill(light);doc.rect(14,y,182,altura,'F');}
-        settext(ink);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(descricao,18,y+5.5);
-        doc.setFontSize(7.6);doc.text(String(it.quantidade),116,y+5.5,{align:'right'});doc.text(dinheiro(it.valor_unitario),153,y+5.5,{align:'right'});doc.text(dinheiro(cents(it.quantidade*it.valor_unitario)),192,y+5.5,{align:'right'});
-        y+=altura;
+        const lines=wrap(`${it.tipo} — ${it.descricao}`,172,9),step=4.6;
+        if(y+18>bottom){nextPage();heading('SERVIÇOS / DESCRIÇÕES — continuação');}
+        for(let i=0;i<lines.length;i++){
+          // Reserve the numeric row with the last description line.
+          const last=i===lines.length-1,need=step+(last?13:0);
+          if(y+need>bottom){nextPage();heading(`ITEM ${idx+1} — continuação`);}
+          if(idx%2===0){setfill(light);doc.rect(14,y,182,step,'F');}
+          font(9);doc.text(lines[i],18,y+3.6);y+=step;
+        }
+        setfill(light);doc.rect(14,y,182,11,'F');font(8,true);
+        doc.text(`Qtd.: ${it.quantidade}`,18,y+7);
+        doc.text(`Valor unitário: ${dinheiro(it.valor_unitario)}`,103,y+7,{align:'center'});
+        doc.text(`Total: ${dinheiro(cents(it.quantidade*it.valor_unitario))}`,192,y+7,{align:'right'});y+=13;
       });
-      if(y>213){doc.addPage();page();y=57;}
-      y+=6;settext(ink);doc.setFontSize(9);doc.text(`Subtotal: ${dinheiro(q.subtotal)}`,192,y,{align:'right'});
+      ensure(44);y+=6;font(9);doc.text(`Subtotal: ${dinheiro(q.subtotal)}`,192,y,{align:'right'});
       y+=7;doc.text(`Desconto à vista: - ${dinheiro(q.desconto_valor)}`,192,y,{align:'right'});
-      y+=5;setfill(teal);doc.roundedRect(105,y,91,15,2,2,'F');settext([255,255,255]);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(`TOTAL: ${dinheiro(q.total)}`,190,y+10,{align:'right'});y+=22;
+      y+=5;setfill(teal);doc.roundedRect(105,y,91,15,2,2,'F');font(13,true,[255,255,255]);doc.text(`TOTAL: ${dinheiro(q.total)}`,190,y+10,{align:'right'});y+=22;
       const cond=[`Aprovação e agendamento mediante pagamento de 50% do valor total, salvo acordo específico.`, `Garantia: 90 dias legais + 90 dias adicionais para defeitos no serviço executado.`,`Não realizamos serviços de elétrica, hidráulica e alvenaria.`,`Proposta válida por ${q.validade_dias} dias a partir de ${dataFormatada(q.emissao)}.`,...(q.observacoes?[q.observacoes]:[])];
-      if(y+32>277){doc.addPage();page();y=57;}
-      doc.setFont('helvetica','bold');doc.setFontSize(9);settext(teal);doc.text('CONDIÇÕES E OBSERVAÇÕES',14,y);y+=5;doc.setFont('helvetica','normal');doc.setFontSize(8);settext(ink);
-      cond.forEach(l=>{const parts=doc.splitTextToSize('• '+l,179);if(y+parts.length*4.2>278){doc.addPage();page();y=57;}doc.text(parts,15,y);y+=parts.length*4.2+1.5;});
+      ensure(20);heading('CONDIÇÕES E OBSERVAÇÕES');
+      for(const l of cond){paragraph('• '+l,{x:15,width:179,size:8,step:4.4});y+=1.5;}
       doc.save(nomePdf);
       // Somente a geração pela tela de edição encerra o formulário; PDFs baixados
       // diretamente do histórico não mudam o orçamento aberto em outra tela.

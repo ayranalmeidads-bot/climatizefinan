@@ -3,19 +3,25 @@
 (()=>{'use strict';
  const $=id=>document.getElementById(id),canvas=$('mkt-canvas');if(!canvas)return;
  const ctx=canvas.getContext('2d',{alpha:false}),modal=$('mkt-editor'),editorCanvas=$('mkt-editor-canvas'),ec=editorCanvas.getContext('2d',{alpha:false}),fullCanvas=$('mkt-editor-full-canvas'),fc=fullCanvas.getContext('2d',{alpha:false});
- const fotos=[],edits=[];let brand=null,custom=null,selected=0,roundZones=[],mosaic=4,revision=0,editing=false,snapshot=null,returnFocus=null,fileDestination=null;
+ const fotos=[],edits=[];let format="feed",allowed=[1,2,3,4,5,6],postCount=1,logoRevision=0,brand=null,custom=null,selected=0,roundZones=[],mosaic=4,revision=0,editing=false,snapshot=null,returnFocus=null,fileDestination=null;
  const active=new Map();let lastDistance=0,moved=false,editSlot=null;
  const defaults=()=>({zoom:100,bright:100,contrast:100,sat:100,warm:0,high:0,rotate:0,dx:0,dy:0});
  const fields=['zoom','bright','contrast','sat','warm','high'];
+ const textFields=['mkt-titulo','mkt-subtitulo','mkt-responsavel','mkt-contato','mkt-chamada','mkt-antes','mkt-depois','mkt-servicos','mkt-beneficios'];
+ const defaultsText=Object.fromEntries(textFields.map(id=>[id,$(id).defaultValue]));
+ const textState={...defaultsText},dirtyText=new Set();const text=id=>textState[id]||'';
+ for(const id of textFields)$(id).value=text(id);
  const msg=t=>{$('mkt-status').textContent=t;};
- const model=()=>{const n=Number($('mkt-layout').value)||1;return {n,reels:n>=4};};
+ const model=()=>{const n=Number($('mkt-layout').value)||1;return {n,reels:format!=="feed",story:format==="story"};};
  const edit=(i=selected)=>{edits[i]??=defaults();return edits[i];};
- function contentText(){const n=model().n;const fields=['mkt-titulo','mkt-subtitulo','mkt-chamada','mkt-responsavel','mkt-contato'];if(n===2)fields.push('mkt-antes','mkt-depois');if(n===5)fields.push('mkt-servicos');if(n===6)fields.push('mkt-beneficios');return fields.every(id=>!$(id).value.trim());}
- function slots(){const n=model().n,clean=contentText(),reels=n>=4,y=clean?($('mkt-logo').checked?260:95):reels?300:205,h=clean?(reels?($('mkt-logo').checked?1510:1690):($('mkt-logo').checked?1010:1130)):reels?840:735;
+ function contentText(){const n=model().n;const fields=['mkt-titulo','mkt-subtitulo','mkt-chamada','mkt-responsavel','mkt-contato'];if(n===2)fields.push('mkt-antes','mkt-depois');if(n===5)fields.push('mkt-servicos');if(n===6)fields.push('mkt-beneficios');return fields.every(id=>!text(id).trim());}
+ function slots(){const {n,reels,story}=model(),clean=contentText();
+  const y=story?(clean?($('mkt-logo').checked?435:200):435):clean?($('mkt-logo').checked?(reels?290:260):95):reels?300:205;
+  const h=story?(clean?($('mkt-logo').checked?1220:1455):835):clean?(reels?($('mkt-logo').checked?1480:1690):($('mkt-logo').checked?1010:1130)):reels?840:735;
   if(n===2||n===3&&mosaic===2)return [[55,y,477,h],[548,y,477,h]];
-  if(n===3&&mosaic===4)return [[55,y,477,(h-16)/2],[548,y,477,(h-16)/2],[55,y+(h+16)/2,477,(h-16)/2],[548,y+(h+16)/2,477,(h-16)/2]];
-  if(n===3&&mosaic===6){const w=(970-28)/3,rh=(h-14)/2;return Array.from({length:6},(_,i)=>[55+(i%3)*(w+14),y+Math.floor(i/3)*(rh+14),w,rh]);}
-  if(clean)return [[55,y,970,h]];if(n===5)return [[465,280,560,800]];if(n===6)return [[80,345,920,650]];
+  if(n===3){const cols=mosaic>=5?3:2,rows=Math.ceil(mosaic/cols),gap=14,rh=(h-(rows-1)*gap)/rows;
+   return Array.from({length:mosaic},(_,i)=>{const count=Math.min(cols,mosaic-Math.floor(i/cols)*cols),w=(970-(count-1)*gap)/count;return [55+(i%cols)*(w+gap),y+Math.floor(i/cols)*(rh+gap),w,rh];});}
+  if(clean||story)return [[55,y,970,h]];if(n===5)return [[465,280,560,800]];if(n===6)return [[80,345,920,650]];
   return [[55,y,970,h]];
  }
  function roundRect(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r);}
@@ -39,13 +45,23 @@
   }else if(showEmpty){c.fillStyle='#d7eff6';c.textBaseline='middle';c.textAlign='center';c.font=`bold ${Math.min(28,w/13)}px system-ui,Arial`;c.fillText('＋ ADICIONE SUA FOTO',x+w/2,y+h/2,w-30);}
   c.restore();if(outline){c.lineWidth=4;c.strokeStyle='#8dd1dd';roundRect(c,x,y,w,h,Math.min(22,w/12,h/12));c.stroke();}
  }
- function showLogo(){const im=custom||brand;if(!$('mkt-logo').checked||!im)return;const reels=model().reels,k=Math.min((reels?580:550)/im.width,(reels?205:145)/im.height);ctx.drawImage(im,(1080-im.width*k)/2,24,im.width*k,im.height*k);}
+ function showLogo(){const im=custom||brand;if(!$('mkt-logo').checked||!im)return;const {reels,story}=model(),k=Math.min((reels?690:650)/im.width,(story?215:reels?245:175)/im.height);ctx.drawImage(im,(1080-im.width*k)/2,story?180:24,im.width*k,im.height*k);}
  function labelText(value,x,y,size,color='#fff',weight='700',width=970,align='center'){
-  const s=String(value||'').trim();if(s)txt(s,x,y,size,color,weight,width,align);
+  const s=String(value||'').trim();if(!s)return;
+  ctx.font=`${weight} ${size}px system-ui,Arial`;
+  if(ctx.measureText(s).width<=width){txt(s,x,y,size,color,weight,width,align);return;}
+  const min=Math.max(17,Math.round(size*.68));ctx.font=`${weight} ${min}px system-ui,Arial`;
+  if(ctx.measureText(s).width<=width){txt(s,x,y,min,color,weight,width,align);return;}
+  const maxLines=width>=700&&size>=30?2:1;let pending=s,parts=[];
+  while(pending&&parts.length<maxLines){let chars=Array.from(pending),cut=chars.length;while(cut>1&&ctx.measureText(chars.slice(0,cut).join('')).width>width-16)cut--;
+   if(cut<chars.length){const boundary=chars.slice(0,cut).join('').lastIndexOf(' ');if(boundary>cut*.55)cut=boundary;}
+   parts.push(chars.slice(0,cut).join('').trim());pending=chars.slice(cut).join('').trim();}
+  if(pending){let last=parts.pop();while(last&&ctx.measureText(last+'…').width>width-16)last=Array.from(last).slice(0,-1).join('');parts.push(last+'…');}
+  parts.forEach((part,i)=>txt(part,x,y+(i-(parts.length-1)/2)*min*1.12,min,color,weight,width,align));
  }
- function lines(id){return $(id).value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(0,6);}
- function draw(exporting=false){const {n,reels}=model(),H=reels?1920:1350,clean=contentText();canvas.width=1080;canvas.height=H;roundZones=slots();
-  $('mkt-formato').value=reels?'reels':'feed';$('mkt-dimensoes').textContent=`1080 × ${H} px`;
+ function lines(id){return text(id).split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(0,6);}
+ function draw(exporting=false){const {n,reels,story}=model(),H=reels?1920:1350,clean=contentText();canvas.width=1080;canvas.height=H;roundZones=slots();
+  $('mkt-formato').value=format;$('mkt-dimensoes').textContent=`1080 × ${H} px`;
   const cw=canvas.parentElement;cw.classList.toggle('is-reels',reels);cw.classList.toggle('safe-visible',reels&&$('mkt-seguranca').checked);
   const light=[1,2,3,5].includes(n);
   ctx.fillStyle=gradient(ctx,H,clean?'#e6f5f8':light?'#f5fdff':'#0c435a',clean?'#c8e8ed':light?'#cbecf1':'#071724');ctx.fillRect(0,0,1080,H);
@@ -53,17 +69,18 @@
    ctx.strokeStyle='#49cee0';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(0,reels?1250:1070);ctx.quadraticCurveTo(580,reels?1060:950,1080,reels?1260:1070);ctx.stroke();}
   roundZones.forEach(([x,y,w,h],i)=>paintPhoto(ctx,x,y,w,h,i,!clean,!exporting));
   const dark=light?'#0b3345':'#f6fdff',accent=light?'#08687b':'#72e8fa';
-  const title=$('mkt-titulo').value.trim(),sub=$('mkt-subtitulo').value.trim(),call=$('mkt-chamada').value.trim();
+  const title=text('mkt-titulo').trim(),sub=text('mkt-subtitulo').trim(),call=text('mkt-chamada').trim();
   if(!clean){
-   if(n===1){if(title||sub)fillRound(ctx,40,970,1000,sub?235:140,44,'#f2fcff');labelText(title,540,1030,65,'#103b50','850');labelText(sub,540,1120,34,'#377185','650');}
-   if(n===2){[$('mkt-antes').value,$('mkt-depois').value].forEach((s,i)=>{if(!s.trim())return;fillRound(ctx,i?635:90,225,355,72,24,i?'#1aaac4':'#143c50');labelText(s,i?812:268,261,37);});labelText(title,540,1052,58,dark,'850');labelText(sub,540,1130,33,'#195366');}
+   if(story){labelText(title,540,1330,66,'#103b50','850');labelText(sub,540,1410,34,'#195366');}
+   else if(n===1){if(title||sub)fillRound(ctx,40,970,1000,sub?235:140,44,'#f2fcff');labelText(title,540,1030,65,'#103b50','850');labelText(sub,540,1120,34,'#377185','650');}
+   if(n===2){[text('mkt-antes'),text('mkt-depois')].forEach((s,i)=>{if(!s.trim())return;fillRound(ctx,i?635:90,225,355,72,24,i?'#1aaac4':'#143c50');labelText(s,i?812:268,261,37);});labelText(title,540,1052,58,dark,'850');labelText(sub,540,1130,33,'#195366');}
    if(n===3){if(title||sub)fillRound(ctx,50,985,980,sub?190:115,42,'#08536b');labelText(title,540,1046,59);labelText(sub,540,1120,32,'#a7f3fc');}
    if(n===4){labelText(title,540,1240,76,'#fff','850');labelText(sub,540,1336,40,'#b1effa');}
-   if(n===5){const services=lines('mkt-servicos');if(services.length){fillRound(ctx,45,290,398,825,30,'#064358');services.forEach((s,i)=>labelText('✓ '+s,244,390+i*135,31));}labelText(title,540,1235,62,dark,'850');labelText(sub,540,1325,35,'#155f75');}
-   if(n===6){lines('mkt-beneficios').forEach((s,i)=>labelText('✓ '+s,540,1050+i*70,42,accent));labelText(title,540,1240,64);labelText(sub,540,1330,36,'#c0ecf4');}
-   const ctaY=reels?1450:1219;if(call){fillRound(ctx,130,ctaY-40,820,78,39,n===1||n===2?'#137c94':'#13a6be');labelText(call,540,ctaY,43,'#fff','850');}
-   if(reels){labelText($('mkt-responsavel').value,540,1534,34,'#d1f7fc');labelText($('mkt-contato').value,540,1590,38,'#d1f7fc');}
-   else{const names=[$('mkt-responsavel').value,$('mkt-contato').value].map(v=>v.trim()).filter(Boolean);labelText(names.join(' · '),540,1312,26,'#115469');}
+   if(n===5){const services=lines('mkt-servicos');if(services.length){fillRound(ctx,45,290,398,825,30,'#064358');services.forEach((s,i)=>labelText('✓ '+s,244,390+i*125,31,'#fff','700',345));}labelText(title,540,1235,62,dark,'850');labelText(sub,540,1325,35,'#155f75');}
+   if(n===6){lines('mkt-beneficios').forEach((s,i)=>labelText('✓ '+s, i%2?790:290,1035+Math.floor(i/2)*59,30,accent,'700',450));labelText(title,540,1240,64);labelText(sub,540,1330,36,'#c0ecf4');}
+   const ctaY=story?1500:reels?1450:1219;if(call){fillRound(ctx,130,ctaY-40,820,78,39,n===1||n===2?'#137c94':'#13a6be');labelText(call,540,ctaY,43,'#fff','850');}
+   if(reels){labelText(text('mkt-responsavel'),540,story?1580:1534,34,light?'#115469':'#d1f7fc');labelText(text('mkt-contato'),540,story?1630:1590,38,light?'#115469':'#d1f7fc');}
+   else{const names=[text('mkt-responsavel'),text('mkt-contato')].map(v=>v.trim()).filter(Boolean);labelText(names.join(' · '),540,1312,26,'#115469');}
   }
   showLogo();ctx.strokeStyle=clean?'#71bdca':'#49d5e7';ctx.lineWidth=clean?4:8;ctx.strokeRect(12,12,1064,H-24);
  }
@@ -72,20 +89,20 @@
   fullCanvas.width=270;fullCanvas.height=Math.round(canvas.height/4);fc.drawImage(canvas,0,0,fullCanvas.width,fullCanvas.height);
   for(const f of fields){const val=edit()[f];$(('mkt-'+f)+'-value').textContent=val+(f==='zoom'||f==='bright'||f==='contrast'||f==='sat'?'%':'');$('mkt-'+f).value=val;}
  }
- function render(){draw();renderEditor();}
+ function render(){if(editing)renderEditor();else draw();}
  function updateButtons(){const holder=$('mkt-slot-buttons');holder.replaceChildren();slots().forEach((_,i)=>{const b=document.createElement('button');b.type='button';b.className='mkt-slot-button';b.textContent=`${fotos[i]?'✎ Editar':'＋ Adicionar'} foto ${i+1}`;b.setAttribute('aria-label',`${fotos[i]?'Editar':'Adicionar'} foto ${i+1}`);b.addEventListener('click',()=>chooseSlot(i));holder.append(b);});}
  async function imageFile(file){if(!file||!/^image\/(jpeg|png|webp|avif)$/i.test(file.type)||file.size>15*1024*1024)throw Error('Use fotos JPG, PNG, WebP ou AVIF de até 15 MB.');
   return new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(url);resolve(im);};im.onerror=()=>{URL.revokeObjectURL(url);reject(Error('Não foi possível abrir a foto.'));};im.src=url;});}
  async function logoLoad(){try{const im=new Image();await new Promise((ok,bad)=>{im.onload=ok;im.onerror=bad;im.src='climatize.png';});brand=im;draw();}catch{msg('A logo não foi carregada; é possível escolher outra.');}}
  async function filesInput(ev){const run=++revision,files=[...(ev.target.files||[])];if(!files.length)return;
-  if(files.length>6){msg('Selecione no máximo 6 fotos por vez.');return;}
-  try{const imgs=await Promise.all(files.map(imageFile));if(run!==revision)return;fotos.splice(0,fotos.length,...imgs);edits.splice(0,edits.length,...imgs.map(defaults));render();updateButtons();
+  ev.target.value="";const limit=slots().length;if(files.length>limit){msg(`Este modelo aceita até ${limit} foto(s). Escolha outro modelo para mais fotos.`);return;}
+  try{const imgs=await Promise.all(files.map(imageFile));if(run!==revision)return;imgs.forEach((im,i)=>{fotos[i]=im;edits[i]=defaults();});render();updateButtons();
     msg(`${imgs.length} foto(s) adicionada(s). Toque em cada foto da prévia para editar.`);}catch(e){msg(e.message);} }
  function openEditor(i){if(!fotos[i]){selected=i;fileDestination='empty';$('mkt-slot-file').value='';$('mkt-slot-file').click();return;}
   selected=i;editing=true;snapshot={i,photo:fotos[i],settings:{...edit(i)}};returnFocus=document.activeElement;
   $('mkt-editor-title').textContent=`Editar foto ${i+1}`;modal.hidden=false;document.body.classList.add('mkt-editor-open');renderEditor();$('mkt-editor-close').focus();}
  function chooseSlot(i){if(i>=slots().length)return;openEditor(i);}
- function closeEditor(accept){if(!editing)return;if(!accept&&snapshot){fotos[snapshot.i]=snapshot.photo;edits[snapshot.i]=snapshot.settings;}
+ function closeEditor(accept){if(!editing)return;revision++;if(!accept&&snapshot){fotos[snapshot.i]=snapshot.photo;edits[snapshot.i]=snapshot.settings;}
   editing=false;snapshot=null;active.clear();lastDistance=0;modal.hidden=true;document.body.classList.remove('mkt-editor-open');render();updateButtons();
   if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;
   if(accept)msg(`Foto ${selected+1} ajustada com sucesso. A arte está pronta para continuar.`);}
@@ -102,8 +119,8 @@
  canvas.addEventListener('click',e=>{const p=coordinate(e,canvas),i=roundZones.findIndex(([x,y,w,h])=>p.x>=x&&p.x<=x+w&&p.y>=y&&p.y<=y+h);if(i>=0)chooseSlot(i);});
  canvas.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseSlot(0);}});
  $('mkt-editor-replace').addEventListener('click',()=>{fileDestination='replace';$('mkt-slot-file').value='';$('mkt-slot-file').click();});
- $('mkt-slot-file').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;const slot=selected,destination=fileDestination;
-  try{const image=await imageFile(f);fotos[slot]=image;edits[slot]=defaults();render();updateButtons();if(destination==='empty')openEditor(slot);else renderEditor();msg(`Foto ${slot+1} carregada. Ajuste o enquadramento como preferir.`);}catch(ex){msg(ex.message);}
+ $('mkt-slot-file').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;const slot=selected,destination=fileDestination,run=++revision;
+  try{const image=await imageFile(f);if(run!==revision||slot>=slots().length||destination==='replace'&&!editing)return;fotos[slot]=image;edits[slot]=defaults();render();updateButtons();if(destination==='empty')openEditor(slot);else renderEditor();msg(`Foto ${slot+1} carregada. Ajuste o enquadramento como preferir.`);}catch(ex){msg(ex.message);}
  });
  $('mkt-editor-turn').addEventListener('click',()=>{edit().rotate=(edit().rotate+90)%360;renderEditor();});
  $('mkt-restore').addEventListener('click',()=>{edits[selected]=defaults();renderEditor();});
@@ -115,27 +132,40 @@
   if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
  }});
  $('mkt-fotos').addEventListener('change',filesInput);
- $('mkt-logo-file').addEventListener('change',async e=>{try{custom=e.target.files?.[0]?await imageFile(e.target.files[0]):null;draw();}catch(ex){msg(ex.message);}});
- $('mkt-layout').addEventListener('change',()=>{refreshOptionalFields();draw();updateButtons();});
- $('mkt-mosaic-count').addEventListener('change',e=>{mosaic=+e.target.value;document.querySelectorAll('[name=mkt-mosaic-choice]').forEach(r=>r.checked=+r.value===mosaic);draw();updateButtons();});
- document.querySelectorAll('[name=mkt-mosaic-choice]').forEach(r=>r.addEventListener('change',e=>{if(!e.target.checked)return;mosaic=+e.target.value;$('mkt-mosaic-count').value=String(mosaic);draw();updateButtons();}));
- const textFields=['mkt-titulo','mkt-subtitulo','mkt-responsavel','mkt-contato','mkt-chamada','mkt-antes','mkt-depois','mkt-servicos','mkt-beneficios'];
- const defaultsText=Object.fromEntries(textFields.map(id=>[id,$(id).value]));
- function refreshOptionalFields(){const n=model().n;$('mkt-mosaic-wrap').hidden=n!==3;$('mkt-before-after-fields').hidden=n!==2;$('mkt-services-field').hidden=n!==5;$('mkt-benefits-field').hidden=n!==6;}
- for(const id of [...textFields,'mkt-logo','mkt-seguranca'])$(id).addEventListener('input',()=>draw());
+ $('mkt-logo-file').addEventListener('change',async e=>{const run=++logoRevision;try{const im=e.target.files?.[0]?await imageFile(e.target.files[0]):null;if(run!==logoRevision)return;custom=im;draw();}catch(ex){msg(ex.message);}});
+ function optionsFor(f){return f==='story'?allowed.filter(n=>n===1):f==='reels'?allowed.filter(n=>n>=4):allowed.filter(n=>n<=3);}
+ function button(holder,label,pressed,action){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String(pressed));b.onclick=action;holder.append(b);}
+ function choose(f,n,count){if(!optionsFor(f).includes(n))return;revision++;if(editing)closeEditor(false);format=f;postCount=count||1;if(n===3)mosaic=count||4;$('mkt-layout').value=String(n);refreshOptionalFields();draw();updateButtons();}
+ function pickFormat(f){if(f===format&&optionsFor(f).includes(model().n))return;const opts=optionsFor(f);if(!opts.length)return;const n=opts[0];choose(f,n,n===2?2:n===3?4:1);}
+ function refreshOptionalFields(){const {n}=model();$('mkt-before-after-fields').hidden=n!==2;$('mkt-services-field').hidden=n!==5;$('mkt-benefits-field').hidden=n!==6;
+  document.querySelectorAll('[data-mkt-format]').forEach(b=>{b.disabled=!optionsFor(b.dataset.mktFormat).length;b.setAttribute('aria-pressed',String(b.dataset.mktFormat===format));});
+  const counts=$('mkt-count-buttons'),styles=$('mkt-style-buttons');counts.replaceChildren();styles.replaceChildren();$('mkt-count-wrap').hidden=format!=='feed';
+  const opts=optionsFor(format);if(format==='feed'){for(let c=1;c<=6;c++){if(!(c===1?opts.includes(1):c===2?opts.includes(2)||opts.includes(3):opts.includes(3)))continue;
+    button(counts,`${c} ${c===1?'foto':'fotos'}`,postCount===c,()=>choose('feed',c===1?1:c===2&&opts.includes(2)?2:3,c));}
+    if(postCount===2){if(opts.includes(2))button(styles,'Antes e depois',n===2,()=>choose('feed',2,2));if(opts.includes(3))button(styles,'Mosaico',n===3,()=>choose('feed',3,2));}
+    else if(postCount>2){const label=document.createElement('span');label.textContent='Mosaico';styles.append(label);}
+  }else if(format==='reels'){for(const k of opts)button(styles,({4:'Serviço concluído',5:'Serviços e contato',6:'Marca e confiança'})[k],n===k,()=>choose('reels',k,1));}
+  $('mkt-style-wrap').hidden=!styles.children.length;
+  $('mkt-format-hint').textContent=format==='feed'?'Post · 1080 × 1350 px':format==='story'?'Story · 1080 × 1920 px':'Capa ou final de Reels · 1080 × 1920 px';
+  const total=slots().length;$('mkt-upload-hint').textContent=`Este modelo usa ${total} foto(s). Toque na arte para adicionar ou substituir. Fotos extras já carregadas ficam disponíveis ao trocar de modelo.`;
+ }
+ document.querySelectorAll('[data-mkt-format]').forEach(b=>b.addEventListener('click',()=>pickFormat(b.dataset.mktFormat)));
+ for(const id of textFields){$(id).addEventListener('input',()=>{if(document.activeElement!==$(id))return;textState[id]=$(id).value;dirtyText.add(id);draw();});$(id).addEventListener('focus',()=>{$(id).value=text(id);});}
+ for(const id of ['mkt-logo','mkt-seguranca'])$(id).addEventListener('input',()=>draw());
  document.querySelectorAll('[data-mkt-preset]').forEach(button=>button.addEventListener('click',()=>{
   const mode=button.dataset.mktPreset;
-  for(const id of textFields)$(id).value=mode==='complete'?defaultsText[id]:'';
+  for(const id of textFields){$(id).value=textState[id]=mode==='complete'?defaultsText[id]:'';dirtyText.add(id);}
   $('mkt-logo').checked=mode!=='photo';draw();msg(mode==='complete'?'Textos de exemplo restaurados.':'Composição limpa pronta. Você pode adicionar somente os textos desejados.');
  }));
- $('mkt-reset').addEventListener('click',()=>{revision++;fotos.length=0;edits.length=0;$('mkt-fotos').value='';draw();updateButtons();msg('Fotos removidas. Os textos e o modelo foram preservados.');});
- $('mkt-download').addEventListener('click',()=>{if(!fotos.some(Boolean)){msg('Adicione pelo menos uma foto antes de baixar.');return;}try{draw(true);canvas.toBlob(blob=>{if(!blob){msg('Falha ao gerar PNG.');draw();return;}
-   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`Climatize_${model().reels?'Reels':'Feed'}_Modelo_${model().n}${model().n===3?'_'+mosaic+'fotos':''}_${new Date().toISOString().slice(0,10)}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);msg('PNG pronto para download.');draw();},'image/png');}catch(e){msg('Não foi possível gerar o arquivo: '+e.message);}});
- window.addEventListener('climatize:config',e=>{const m=e.detail?.marketing||{},templates=Array.isArray(m.templates)?m.templates:[1,2,3,4,5,6];document.querySelectorAll('#mkt-layout option').forEach(o=>{o.hidden=!templates.includes(+o.value);o.disabled=o.hidden;});
-  if(!templates.includes(+$('mkt-layout').value))$('mkt-layout').value=String(templates[0]||1);
-  if(m.cta&&$('mkt-chamada').value==='Solicite seu orçamento!')$('mkt-chamada').value=m.cta;
-  if(m.name&&$('mkt-responsavel').value==='Allyson Rener')$('mkt-responsavel').value=m.name;
-  if(m.phone&&$('mkt-contato').value==='(77) 99877-7658')$('mkt-contato').value=m.phone;
+ $('mkt-reset').addEventListener('click',()=>{if(fotos.some(Boolean)&&!window.confirm('Remover todas as fotos e seus ajustes desta arte?'))return;revision++;fotos.length=0;edits.length=0;$('mkt-fotos').value='';draw();updateButtons();msg('Fotos removidas. Os textos e o modelo foram preservados.');});
+ $('mkt-download').addEventListener('click',()=>{if(!slots().some((_,i)=>fotos[i])){msg('Adicione pelo menos uma foto antes de baixar.');return;}if(!slots().every((_,i)=>fotos[i])&&!window.confirm('Existem espaços sem foto. Baixar a arte assim mesmo?'))return;const filename=`Climatize_${format==='story'?'Story':format==='reels'?'Reels':'Post'}_Modelo_${model().n}${model().n===3?'_'+mosaic+'fotos':''}_${new Date().toISOString().slice(0,10)}.png`;try{draw(true);canvas.toBlob(blob=>{if(!blob){msg('Falha ao gerar PNG.');return;}
+   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);msg('PNG pronto para download.');},'image/png');draw();}catch(e){draw();msg('Não foi possível gerar o arquivo: '+e.message);}});
+ window.addEventListener('climatize:config',e=>{const m=e.detail?.marketing||{},incoming=Array.isArray(m.templates)?m.templates.map(Number).filter(n=>[1,2,3,4,5,6].includes(n)):[1,2,3,4,5,6];
+  if(incoming.length)allowed=[...new Set(incoming)];
+  if(!optionsFor(format).includes(model().n)){const f=['feed','reels','story'].find(k=>optionsFor(k).length);if(f)pickFormat(f);}
+  for(const [id,value] of [['mkt-chamada',m.cta],['mkt-responsavel',m.name],['mkt-contato',m.phone]])if(typeof value==='string'&&value.trim()) {defaultsText[id]=value;if(!dirtyText.has(id))$(id).value=textState[id]=value;}
   refreshOptionalFields();draw();updateButtons();});
+ function clearSession(){revision++;logoRevision++;if(editing)closeEditor(false);fotos.length=0;edits.length=0;custom=null;dirtyText.clear();for(const id of textFields)$(id).value=textState[id]=defaultsText[id];for(const id of ['mkt-fotos','mkt-logo-file','mkt-slot-file'])$(id).value='';$('mkt-logo').checked=true;draw();updateButtons();}
+ if(typeof supabase10!=='undefined'&&supabase10?.auth?.onAuthStateChange){let uid=null;supabase10.auth.onAuthStateChange((event,session)=>{const next=session?.user?.id||null;if(event==='SIGNED_OUT'||uid&&next&&uid!==next)clearSession();uid=next;});}
  refreshOptionalFields();draw();updateButtons();logoLoad();
 })();

@@ -119,3 +119,14 @@
 /* Beta 1.0: aviso discreto de privacidade e necessidade de download, sem alterar as molduras exportadas. */
 .cl-local-photo-alert{background:var(--accent-soft);color:var(--text);border:1px solid var(--accent);border-radius:13px;padding:12px 14px;font-size:.83rem;line-height:1.55;margin:10px 0 14px;}
 .cl-local-photo-alert strong{color:var(--title)}
+
+/* RC1: seleção por formato, contagem e composição; escopo exclusivo do Marketing. */
+.mkt-format-controls [hidden],#mkt-layout[hidden]{display:none!important}
+.mkt-choice-label{font-size:.84rem;font-weight:750;color:var(--title);margin:7px 0}
+.mkt-choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.mkt-choice-grid button{font:inherit;font-size:.8rem;font-weight:750;min-height:46px;padding:9px 4px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);cursor:pointer;overflow-wrap:anywhere}
+.mkt-choice-grid button small{display:block;font-size:.7rem;color:inherit;font-weight:500;margin-top:3px}
+.mkt-choice-grid button[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:#06323d}
+.mkt-choice-grid button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.mkt-choice-grid button:disabled{opacity:.45;cursor:not-allowed}
+.mkt-count-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
