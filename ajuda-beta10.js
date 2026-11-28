@@ -8,6 +8,7 @@
   {module:'orcamentos',title:'Orçamentos sem confusão',description:'Monte a proposta, gere o PDF, depois confirme os serviços executados e o valor cobrado. Um valor cobrado ainda não é pagamento. Você também pode pedir alteração das informações fixas dos PDFs através da Central de ajuda.'},
   {module:'orcamentos',title:'Recebimento e financeiro',description:'Para o valor realmente recebido aparecer no Financeiro, abra o orçamento e confirme o recebimento no painel correspondente.'},
   {module:'marketing',title:'Marketing e fotos',description:'Escolha Story, Capa de Reels ou Post e a composição disponível. Selecione as fotos: o aplicativo prepara as imagens compatíveis automaticamente. Toque nas imagens para recortar e editar, e baixe a arte pronta em PNG antes de sair. As fotos e os ajustes não são salvos no banco nem ficam disponíveis para edição depois de atualizar a página.'},
+  {module:'pix',title:'Receber via Pix',description:'Cadastre sua chave Pix na engrenagem uma vez. Mostre o QR Code ao cliente, compartilhe o cartão e o Pix Copia e Cola pelo WhatsApp ou baixe o PDF. Confira sempre o pagamento no banco antes de registrar o recebimento.'},
   {module:'ajuda',title:'Ajuda sempre disponível',description:'Nesta aba você pode rever o tour, consultar as dúvidas frequentes e enviar mensagens ao suporte DS. Suas respostas aparecerão em “Minhas solicitações”.'}
  ];
  let tour=null,step=0,previousFocus=null,currentUser=null,autoStarted=false;
