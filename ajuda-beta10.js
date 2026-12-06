@@ -29,11 +29,12 @@
  const statusNames={novo:'Recebida',em_analise:'Em análise',respondido:'Respondida',concluido:'Concluída'};
  function node(tag,text='',cl=''){const e=document.createElement(tag);e.textContent=text;if(cl)e.className=cl;return e;}
  async function getAuthUser(){if(!db)throw Error('Conexão indisponível. Atualize a página.');const {data,error}=await db.auth.getUser();if(error||!data?.user)throw Error('Faça login novamente para enviar mensagens.');return data.user;}
- async function loadMessages(){const box=$('cl-feedback-items');if(!box)return;box.textContent='Consultando suas mensagens…';try{
-  await getAuthUser();const {data,error}=await db.from('climatize_feedback_beta10').select('id,category,module,subject,body,status,admin_reply,created_at,replied_at').order('created_at',{ascending:false}).limit(30);
-  if(error)throw error;box.replaceChildren();if(!data?.length){box.textContent='Nenhuma solicitação enviada ainda.';return;}
+ let feedbackEpoch=0;
+ async function loadMessages(){const box=$('cl-feedback-items');if(!box)return;const run=++feedbackEpoch;box.textContent='Consultando suas mensagens…';try{
+  const user=await getAuthUser();const {data,error}=await db.from('climatize_feedback_beta10').select('id,user_id,category,module,subject,body,status,admin_reply,created_at,replied_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(30);
+  if(error)throw error;const current=await getAuthUser();if(run!==feedbackEpoch||current.id!==user.id||!isVisible())return;if(data?.some(m=>m.user_id!==user.id))throw Error('Conta divergente');box.replaceChildren();if(!data?.length){box.textContent='Nenhuma solicitação enviada ainda.';return;}
   data.forEach(m=>{const item=node('article','','cl-feedback-entry');item.append(node('small',`${shortDate(m.created_at)} · ${statusNames[m.status]||m.status||'Recebida'} · ${m.category||'Dúvida'}`),node('strong',m.subject),node('p',m.body));if(m.admin_reply){const reply=node('div','','cl-feedback-reply');reply.append(node('strong','Resposta do suporte'),node('p',m.admin_reply));item.append(reply);}box.append(item);});
- }catch(e){const msg=String(e.message||'');box.textContent=msg.includes('does not exist')||msg.includes('schema cache')||msg.includes('climatize_feedback_beta10')?'O envio de mensagens ainda não foi ativado. O administrador precisa executar o SQL 04 do pacote Beta 1.0.':'Não foi possível consultar as mensagens agora. Confira sua conexão e tente novamente.';}}
+ }catch(e){if(run!==feedbackEpoch)return;const msg=String(e.message||'');box.textContent=msg.includes('does not exist')||msg.includes('schema cache')||msg.includes('climatize_feedback_beta10')?'O envio de mensagens ainda não foi ativado. O administrador precisa executar o SQL 04 do pacote Beta 1.0.':'Não foi possível consultar as mensagens agora. Confira sua conexão e tente novamente.';}}
  async function submit(e){e.preventDefault();const button=$('cl-feedback-send');if(button.disabled)return;button.disabled=true;status('Enviando mensagem…');try{const user=await getAuthUser();const body=$('cl-feedback-message').value.trim(),subject=$('cl-feedback-subject').value.trim();if(body.length<12||subject.length<5)throw Error('Preencha um título e descreva a solicitação.');
  const {error}=await db.from('climatize_feedback_beta10').insert({user_id:user.id,category:$('cl-feedback-type').value,module:$('cl-feedback-module').value,subject,body});if(error)throw error;
  $('cl-feedback-form').reset();status('Mensagem recebida pelo sistema! Você poderá acompanhar a resposta em Minhas solicitações.');await loadMessages();
@@ -42,7 +43,7 @@
   $('btn-ajuda-top')?.addEventListener('click',loadMessages);
   if(!db)return;
   const container=$('app-dashboard');if(container){const obs=new MutationObserver(()=>{if(isVisible())autoTour();else{closeTour(false);autoStarted=false;currentUser=null;}});obs.observe(container,{attributes:true,attributeFilter:['class']});}
-  db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){currentUser=null;autoStarted=false;closeTour(false);}else if(event==='SIGNED_IN'&&session?.user)setTimeout(autoTour,600);});
+  db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){feedbackEpoch++;$('cl-feedback-items').replaceChildren();$('cl-feedback-form').reset();currentUser=null;autoStarted=false;closeTour(false);}else if(event==='SIGNED_IN'&&session?.user)setTimeout(autoTour,600);});
   setTimeout(autoTour,900);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
