@@ -15,7 +15,7 @@
   let user = null, orcamentos = [], compromissos = [], recebimentos = [];
   let desconsiderados = new Set();
   let activeQuote = null, mes = new Date(new Date().getFullYear(), new Date().getMonth(), 1), selected = dataLocal();
-  let carregando = false, chavePagamento = null, quoteDirty = false;
+  let carregando = false, chavePagamento = null, quoteDirty = false, sessionEpoch = 0;
 
   function flash(message, danger = false) {
     const el = $('app-flash'); el.textContent = message; el.classList.remove('hidden');
@@ -35,8 +35,8 @@
     if(!db) return;
     const {data:{user:u},error} = await db.auth.getUser(); if(error) throw error;
     if(window.ClimatizeAuthFlow?.isBlockingDashboard()) return;
-    user=u;
-    if(!user) { orcamentos=[]; compromissos=[]; recebimentos=[]; desconsiderados.clear(); return; }
+    if(user?.id!==u?.id){resetSession();user=u;}
+    if(!user) return;
     if($('app-dashboard').classList.contains('hidden')) {
       $('auth-screen').classList.add('hidden'); $('app-dashboard').classList.remove('hidden');
       if(typeof initDashboard==='function') await initDashboard();
@@ -45,26 +45,30 @@
   }
   async function carregar() {
     if(!db || !user || carregando) return;
-    carregando=true;
+    carregando=true; const uid=user.id, epoch=++sessionEpoch;
     try {
       const [o,a,p] = await Promise.all([
-        db.from('climatize_orcamentos_v2').select('*').order('criado_em',{ascending:false}),
-        db.from('climatize_agenda_v2').select('*').order('inicio',{ascending:true}),
-        db.from('climatize_recebimentos_v2').select('*').order('criado_em',{ascending:false})
+        db.from('climatize_orcamentos_v2').select('*').eq('user_id',uid).order('criado_em',{ascending:false}),
+        db.from('climatize_agenda_v2').select('*').eq('user_id',uid).order('inicio',{ascending:true}),
+        db.from('climatize_recebimentos_v2').select('*').eq('user_id',uid).order('criado_em',{ascending:false})
       ]);
       for(const r of [o,a,p]) if(r.error) throw r.error;
-      orcamentos=o.data||[]; compromissos=a.data||[]; recebimentos=p.data||[];
+      if(epoch!==sessionEpoch||user?.id!==uid)return;
+      if([o,a,p].some(r=>(r.data||[]).some(v=>v.user_id!==uid)))throw Error("Dados de conta divergente.");
       // Recurso de correção é opcional até a migração 02 ser homologada.
-      const excluidos=await db.from('climatize_orcamentos_desconsiderados_v2').select('orcamento_id');
+      const excluidos=await db.from('climatize_orcamentos_desconsiderados_v2').select('orcamento_id').eq('user_id',uid);
+      if(epoch!==sessionEpoch||user?.id!==uid)return;
+      const authCheck=await db.auth.getUser();if(epoch!==sessionEpoch||authCheck.error||authCheck.data?.user?.id!==uid)return;
+      orcamentos=o.data||[]; compromissos=a.data||[]; recebimentos=p.data||[];
       desconsiderados=excluidos.error?new Set():new Set((excluidos.data||[]).map(x=>x.orcamento_id));
-      renderOrcamentos(); renderCalendario();
-    } catch(e) { erro(new Error('Não foi possível carregar os módulos v2. Confirme a migração SQL e as políticas de acesso. Detalhe: '+e.message)); }
-    finally { carregando=false; }
+      renderOrcamentos(); renderCalendario(); window.dispatchEvent(new Event("cl33:data-changed"));
+    } catch(e) { if(epoch!==sessionEpoch)return; erro(new Error('Não foi possível carregar os módulos v2. Confirme a migração SQL e as políticas de acesso. Detalhe: '+e.message)); }
+    finally { if(epoch===sessionEpoch)carregando=false; }
   }
   async function recarregar() { carregando=false; await carregar(); }
   async function idUsuario() {
     const {data:{user:u},error}=await db.auth.getUser(); if(error||!u) throw new Error('Sessão expirada. Faça login novamente.');
-    user=u; return u.id;
+    if(user?.id!==u.id)throw new Error('Sessão alterada. Reabra o aplicativo antes de salvar.'); return u.id;
   }
 
   // === CALENDÁRIO ===
@@ -133,7 +137,7 @@
       const dados={user_id:await idUsuario(),tipo:$('agenda-tipo').value,titulo:$('agenda-titulo').value.trim(),
         cliente:$('agenda-cliente').value.trim(),localizacao:$('agenda-local').value.trim(),observacoes:$('agenda-notas').value.trim(),
         inicio:new Date(inicio).toISOString(),fim:new Date(fim).toISOString()};
-      const req=id?db.from('climatize_agenda_v2').update(dados).eq('id',id):db.from('climatize_agenda_v2').insert(dados);
+      const req=id?db.from('climatize_agenda_v2').update(dados).eq('id',id).eq('user_id',dados.user_id):db.from('climatize_agenda_v2').insert(dados);
       const {error}=await req;if(error)throw error;
       $('agenda-form-wrap').classList.add('hidden');selected=dataLocal(new Date(inicio));mes=new Date(new Date(inicio).getFullYear(),new Date(inicio).getMonth(),1);
       await recarregar();flash('Compromisso salvo na agenda.');
@@ -141,7 +145,7 @@
   }
   async function removerAgenda(e) {
     if(!await ClimatizeDialog.confirm('Excluir este compromisso? Esta operação não apaga o financeiro.'))return;
-    try{const {error}=await db.from('climatize_agenda_v2').delete().eq('id',e.id);if(error)throw error;await recarregar();flash('Compromisso excluído.');}catch(ex){erro(ex);}
+    try{const {error}=await db.from('climatize_agenda_v2').delete().eq('id',e.id).eq('user_id',await idUsuario());if(error)throw error;await recarregar();flash('Compromisso excluído.');}catch(ex){erro(ex);}
   }
 
   // === ORÇAMENTOS ===
@@ -367,10 +371,10 @@
   }
   async function agendarOrcamento(q) {
     const existing=compromissos.find(x=>x.orcamento_id===q.id);
-    if(!q.agendado_inicio){if(existing){const {error}=await db.from('climatize_agenda_v2').delete().eq('id',existing.id);if(error)throw error;}return;}
+    if(!q.agendado_inicio){if(existing){const {error}=await db.from('climatize_agenda_v2').delete().eq('id',existing.id).eq('user_id',q.user_id);if(error)throw error;}return;}
     const tipo=q.itens?.[0]?.tipo?.toLowerCase().includes('manuten')?'manutencao':'instalacao';
     const payload={user_id:q.user_id,orcamento_id:q.id,tipo,titulo:`${tipo==='manutencao'?'Manutenção':'Serviço'} · ${q.cliente_nome}`,cliente:q.cliente_nome,localizacao:q.cliente_endereco||'',observacoes:`Orçamento #${q.id.slice(0,8)}`,inicio:q.agendado_inicio,fim:q.agendado_fim};
-    if(existing){delete payload.orcamento_id;const {error}=await db.from('climatize_agenda_v2').update(payload).eq('id',existing.id);if(error)throw error;}
+    if(existing){delete payload.orcamento_id;const {error}=await db.from('climatize_agenda_v2').update(payload).eq('id',existing.id).eq('user_id',q.user_id);if(error)throw error;}
     else {const {error}=await db.from('climatize_agenda_v2').insert(payload);if(error)throw error;}
   }
   async function salvarOrcamento(e) {
@@ -380,7 +384,7 @@
       const payload=getQuotePayload(await idUsuario());
       const atual=$('orc-id').value;
       if(payload.agendado_inicio){const c=validarConflito(payload.agendado_inicio,payload.agendado_fim,compromissos.find(a=>a.orcamento_id===atual)?.id||null,'orc-conflitos');if(c.length&&!await ClimatizeDialog.confirm('Existe compromisso nesse horário. Deseja salvar mesmo assim?'))return;}
-      const r=atual?db.from('climatize_orcamentos_v2').update(payload).eq('id',atual).select('*').single():db.from('climatize_orcamentos_v2').insert(payload).select('*').single();
+      const r=atual?db.from('climatize_orcamentos_v2').update(payload).eq('id',atual).eq('user_id',payload.user_id).select('*').single():db.from('climatize_orcamentos_v2').insert(payload).select('*').single();
       const {data,error}=await r;if(error)throw error;
       try{await agendarOrcamento(data);}catch(e2){await recarregar();abrirOrcamento(data.id);throw new Error('Orçamento salvo, mas o vínculo com a agenda falhou. Reabra e salve novamente. Detalhes: '+e2.message);}
       await recarregar();abrirOrcamento(data.id);avisoFluxo('✓ Orçamento salvo com sucesso. Já pode gerar o PDF. Proposta e agendamento atualizados.');flash('Orçamento salvo com sucesso. Já pode gerar o PDF.');
@@ -407,7 +411,7 @@
     let gravado=false;
     try{
       const id=activeQuote.id;
-      const {error}=await db.from('climatize_orcamentos_v2').update({status:'realizado',itens_realizados:arr,desconto_realizado:desconto}).eq('id',id);
+      const {error}=await db.from('climatize_orcamentos_v2').update({status:'realizado',itens_realizados:arr,desconto_realizado:desconto}).eq('id',id).eq('user_id',await idUsuario());
       if(error)throw error;
       gravado=true;
       await recarregar();abrirOrcamento(id);
@@ -575,11 +579,13 @@
     ['orc-inicio','orc-fim'].forEach(id=>$(id).addEventListener('change',()=>{if($('orc-inicio').value&&$('orc-fim').value)validarConflito($('orc-inicio').value,$('orc-fim').value,compromissos.find(a=>a.orcamento_id===$('orc-id').value)?.id||null,'orc-conflitos');}));
     $('orc-pdf').onclick=()=>gerarPdf(activeQuote);
     $('orc-filter').onchange=renderOrcamentos;$('orc-busca').oninput=renderOrcamentos;
-    $('btn-logout').addEventListener('click',()=>{user=null;orcamentos=[];compromissos=[];recebimentos=[];modulo('financeiro');});
+    $('btn-logout').addEventListener('click',()=>{resetSession();modulo('financeiro');});
+    window.addEventListener('cl33:open-quote',e=>{if(user&&orcamentos.some(q=>q.id===e.detail?.id&&q.user_id===user.id)){modulo('orcamentos');abrirOrcamento(e.detail.id);}else flash('Atendimento indisponível. Atualize os registros.',true);});
   }
+  function resetSession(){sessionEpoch++;carregando=false;user=null;orcamentos=[];compromissos=[];recebimentos=[];desconsiderados.clear();activeQuote=null;chavePagamento=null;quoteDirty=false;for(const id of ['orc-form','agenda-form'])$(id)?.reset();for(const id of ['orc-itens','orc-itens-real','orc-recebimentos','orc-revisoes','orc-lista','agenda-dia-lista','cal-grid'])$(id)?.replaceChildren();for(const id of ['orc-form-wrap','agenda-form-wrap'])$(id)?.classList.add('hidden');$('orc-list-wrap')?.classList.remove('hidden');}
   listeners();
   if(db){
-    db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'&&session?.user&&!window.ClimatizeAuthFlow?.isBlockingDashboard()){setTimeout(()=>sessao().catch(erro),0);}else if(event==='SIGNED_OUT'){user=null;orcamentos=[];compromissos=[];recebimentos=[];}});
+    db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'&&session?.user&&!window.ClimatizeAuthFlow?.isBlockingDashboard()){setTimeout(()=>sessao().catch(erro),0);}else if(event==='SIGNED_OUT'){resetSession();}});
     db.auth.getSession().then(({data})=>{if(data?.session&&!window.ClimatizeAuthFlow?.isBlockingDashboard())sessao().catch(erro);}).catch(erro);
   } else flash('Biblioteca Supabase indisponível.',true);
 })();
