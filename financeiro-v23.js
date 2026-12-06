@@ -40,18 +40,15 @@ let chartInstance = null;
 const screenAuth = document.getElementById('auth-screen');
 const appDashboard = document.getElementById('app-dashboard');
 const formLogin = document.getElementById('form-login');
-const formRegister = document.getElementById('form-register');
 const formTransacao = document.getElementById('form-transacao');
 
 const selectTipo = document.getElementById('t-tipo');
 const selectCategoria = document.getElementById('t-categoria');
 
-const linkGoRegister = document.getElementById('go-to-register');
-const linkGoLogin = document.getElementById('go-to-login');
 const btnLogout = document.getElementById('btn-logout');
 
-// Login, cadastro e recuperação compartilham o mesmo cartão, sem nova página.
-const authForms = ['form-login','form-register','form-recovery-email','form-recovery-password','auth-link-result'];
+// Login e recuperação compartilham o mesmo cartão, sem nova página.
+const authForms = ['form-login','form-recovery-email','form-recovery-password','auth-link-result'];
 function showAuthForm(id) {
     authForms.forEach(name => document.getElementById(name).classList.toggle('active',name===id));
     screenAuth.classList.remove('hidden');
@@ -88,16 +85,6 @@ selectTipo.addEventListener('change', atualizarOpcoesCategorias);
 // ==========================================
 // AUTENTICAÇÃO E FLUXO DE TELAS
 // ==========================================
-linkGoRegister.addEventListener('click', (e) => {
-    e.preventDefault();
-    showAuthForm('form-register');
-});
-
-linkGoLogin.addEventListener('click', (e) => {
-    e.preventDefault();
-    showAuthForm('form-login');
-});
-
 formLogin.addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = document.getElementById('login-email').value;
@@ -117,32 +104,6 @@ formLogin.addEventListener('submit', async (e) => {
               ? 'Seu e-mail ainda não foi confirmado. Confira sua caixa de entrada.'
               : 'Não foi possível entrar agora. Confira sua conexão e tente novamente.';
         ClimatizeDialog.alert(mensagem, {titulo:'Acesso não autorizado', modo:'lock'});
-    }
-});
-
-formRegister.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const nome = document.getElementById('reg-nome').value;
-    const email = document.getElementById('reg-email').value;
-    const senha = document.getElementById('reg-senha').value;
-
-    try {
-        const { error } = await supabase10.auth.signUp({ 
-            email, 
-            password: senha,
-            options: { data: { nome: nome, termos_versao: '1.0', termos_aceito_em: new Date().toISOString() }, emailRedirectTo: `${CLIMATIZE_AUTH_URL}?auth_action=confirmed` }
-        });
-        if (error) throw error;
-
-        showAuthForm('form-login');
-        await ClimatizeDialog.alert('Cadastro solicitado! Confira seu e-mail e clique no link para confirmar sua conta. Depois, volte a esta tela para entrar.', {titulo:'Verifique seu e-mail'});
-    } catch (error) {
-        const aviso=/email rate limit|too many requests|rate limit/i.test(error?.message||'')
-            ? 'O envio de e-mails atingiu um limite temporário. Aguarde um pouco e tente novamente.'
-            : /user already registered|already registered|already exists/i.test(error?.message||'')
-              ? 'Este e-mail já possui cadastro. Entre ou utilize a recuperação de senha.'
-              : 'Não foi possível concluir o cadastro. Verifique os dados e tente novamente.';
-        ClimatizeDialog.alert(aviso,{titulo:'Cadastro não concluído'});
     }
 });
 
