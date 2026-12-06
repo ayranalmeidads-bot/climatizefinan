@@ -21,14 +21,11 @@ let chartInstance = null;
 const screenAuth = document.getElementById('auth-screen');
 const appDashboard = document.getElementById('app-dashboard');
 const formLogin = document.getElementById('form-login');
-const formRegister = document.getElementById('form-register');
 const formTransacao = document.getElementById('form-transacao');
 
 const selectTipo = document.getElementById('t-tipo');
 const selectCategoria = document.getElementById('t-categoria');
 
-const linkGoRegister = document.getElementById('go-to-register');
-const linkGoLogin = document.getElementById('go-to-login');
 const btnLogout = document.getElementById('btn-logout');
 
 // ==========================================
@@ -52,18 +49,6 @@ selectTipo.addEventListener('change', atualizarOpcoesCategorias);
 // ==========================================
 // AUTENTICAÇÃO E FLUXO DE TELAS
 // ==========================================
-linkGoRegister.addEventListener('click', (e) => {
-    e.preventDefault();
-    formLogin.classList.remove('active');
-    formRegister.classList.add('active');
-});
-
-linkGoLogin.addEventListener('click', (e) => {
-    e.preventDefault();
-    formRegister.classList.remove('active');
-    formLogin.classList.add('active');
-});
-
 formLogin.addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = document.getElementById('login-email').value;
@@ -78,28 +63,6 @@ formLogin.addEventListener('submit', async (e) => {
         initDashboard();
     } catch (error) {
         alert("Erro no login: " + error.message);
-    }
-});
-
-formRegister.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const nome = document.getElementById('reg-nome').value;
-    const email = document.getElementById('reg-email').value;
-    const senha = document.getElementById('reg-senha').value;
-
-    try {
-        const { error } = await supabase10.auth.signUp({ 
-            email, 
-            password: senha,
-            options: { data: { nome: nome } }
-        });
-        if (error) throw error;
-
-        alert(`Usuário ${nome} registrado com sucesso! Faça seu login.`);
-        formRegister.classList.remove('active');
-        formLogin.classList.add('active');
-    } catch (error) {
-        alert("Erro no cadastro: " + error.message);
     }
 });
 
