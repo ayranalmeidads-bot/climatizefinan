@@ -112,7 +112,7 @@
     const start=e?new Date(e.inicio):new Date(`${selected}T09:00:00`);
     const end=e?new Date(e.fim):new Date(start.getTime()+60*60*1000);
     $('agenda-tipo').value=e?.tipo||'instalacao';$('agenda-titulo').value=e?.titulo||'';
-    $('agenda-inicio').value=horaLocal(start);$('agenda-fim').value=horaLocal(end);
+    $('agenda-inicio').value=horaLocal(start);$('agenda-fim').value=horaLocal(end);window.ClimatizeDuration?.sync('agenda');
     $('agenda-cliente').value=e?.cliente||'';$('agenda-local').value=e?.localizacao||'';$('agenda-notas').value=e?.observacoes||'';
     $('agenda-conflitos').classList.add('hidden');$('agenda-form-wrap').scrollIntoView({behavior:'smooth'});
   }
@@ -128,7 +128,7 @@
   }
   async function salvarAgenda(ev) {
     ev.preventDefault();
-    const inicio=$('agenda-inicio').value, fim=$('agenda-fim').value;
+    window.ClimatizeDuration?.prepare('agenda');const inicio=$('agenda-inicio').value, fim=$('agenda-fim').value;
     if(!inicio||!fim||new Date(fim)<=new Date(inicio))return flash('A data final deve ser posterior à inicial.',true);
     const id=$('agenda-id').value;
     const coincidencias=validarConflito(inicio,fim,id||null);
@@ -237,7 +237,7 @@
     quoteDirty=false;activeQuote=null;$('orc-form').reset();$('orc-id').value='';$('orc-status').value='rascunho';$('orc-validade').value='5';$('orc-data').value=dataLocal();
     $('orc-desconto').value='0';$('orc-desconto-real').value='0';$('orc-itens').replaceChildren();$('orc-itens-real').replaceChildren();
     createItem($('orc-itens'));
-    $('orc-agendar').checked=false;$('orc-agendar-campos').classList.add('hidden');$('orc-conflitos').classList.add('hidden');
+    $('orc-agendar').checked=false;window.ClimatizeDuration?.sync('orc');$('orc-agendar-campos').classList.add('hidden');$('orc-conflitos').classList.add('hidden');
     $('orc-realizacao-wrap').classList.add('hidden');$('orc-recebimento-wrap').classList.add('hidden');$('orc-correcao-wrap').classList.add('hidden');
     $('orc-form-title').textContent='Novo orçamento';$('orc-form-wrap').classList.remove('hidden');$('orc-list-wrap').classList.add('hidden');
     $('orc-form').querySelectorAll('input,select,textarea,button').forEach(el=>el.disabled=false);
@@ -255,7 +255,7 @@
     $('orc-itens').replaceChildren();(q.itens||[]).forEach(item=>createItem($('orc-itens'),item));
     $('orc-agendar').checked=Boolean(q.agendado_inicio);$('orc-agendar-campos').classList.toggle('hidden',!q.agendado_inicio);
     $('orc-inicio').value=q.agendado_inicio?horaLocal(new Date(q.agendado_inicio)):'';
-    $('orc-fim').value=q.agendado_fim?horaLocal(new Date(q.agendado_fim)):'';
+    $('orc-fim').value=q.agendado_fim?horaLocal(new Date(q.agendado_fim)):'';window.ClimatizeDuration?.sync('orc');
     $('orc-conflitos').classList.add('hidden');$('orc-form-title').textContent=`Orçamento #${q.id.slice(0,8).toUpperCase()} · ${q.cliente_nome}`;
     $('orc-list-wrap').classList.add('hidden');$('orc-form-wrap').classList.remove('hidden');
     $('orc-itens-real').replaceChildren(); (q.itens_realizados||q.itens||[]).forEach(item=>createItem($('orc-itens-real'),item,true));
@@ -364,7 +364,7 @@
     if(!items.length||items.some(i=>!i.descricao||!Number.isFinite(i.quantidade)||i.quantidade<=0||!Number.isFinite(i.valor_unitario)||i.valor_unitario<0))throw new Error('Informe descrição, quantidade e valor válidos em todos os itens.');
     const base=soma(items),discount=Number($('orc-desconto').value);
     if(!Number.isFinite(discount)||discount<0||($('orc-desconto-tipo').value==='percentual'?discount>100:discount>base))throw new Error('Desconto inválido ou maior que o subtotal.');
-    const agendar=$('orc-agendar').checked;
+    const agendar=$('orc-agendar').checked;if(agendar)window.ClimatizeDuration?.prepare('orc');
     const inicio=agendar?$('orc-inicio').value:null, fim=agendar?$('orc-fim').value:null;
     if(agendar&&(!inicio||!fim||new Date(fim)<=new Date(inicio)))throw new Error('Informe horário inicial e final válidos para agendamento.');
     return {user_id:uid,cliente_nome:$('orc-cliente').value.trim(),cliente_telefone:$('orc-telefone').value.trim(),cliente_email:$('orc-email').value.trim(),cliente_endereco:$('orc-endereco').value.trim(),emissao:$('orc-data').value,validade_dias:Number($('orc-validade').value),status:$('orc-status').value,itens:items,desconto_tipo:$('orc-desconto-tipo').value,desconto_input:discount,observacoes:$('orc-observacoes').value.trim(),agendado_inicio:inicio?new Date(inicio).toISOString():null,agendado_fim:fim?new Date(fim).toISOString():null};
