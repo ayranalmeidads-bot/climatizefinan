@@ -26,3 +26,22 @@
 .cl33-duration .cl33-end-note{font-size:.82rem;color:var(--muted)}
 .cl33-dashboard-row{display:block}
 @media(max-width:550px){.cl33-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}.cl33-day .hero-actions{flex-direction:row}.cl33-menu-panel{position:absolute}}
+
+/* Commercial settings — scoped to native modal; follows application theme. */
+.cl33-commercial{width:min(680px,calc(100vw - 24px));max-height:90vh;overflow:auto;box-sizing:border-box;border:1px solid var(--line,#b9d3d5);border-radius:18px;background:var(--surface,#fff);color:var(--text,#14363b);padding:20px}
+.cl33-commercial::backdrop{background:#071f27b8}
+.cl33-commercial-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cl33-commercial h2{margin:0;font-size:1.3rem}
+.cl33-commercial p{margin:10px 0;line-height:1.5}
+.cl33-commercial fieldset{min-width:0;padding:0;border:0;margin:0}
+.cl33-commercial details{padding:12px;margin:10px 0;border:1px solid var(--line,#b9d3d5);border-radius:12px}
+.cl33-commercial summary{font-weight:700;cursor:pointer}
+.cl33-commercial-group{display:grid;gap:12px;margin-top:12px}
+.cl33-commercial-group label{display:grid;gap:4px;font-size:.92rem}
+.cl33-commercial-group input,.cl33-commercial-group textarea{width:100%;min-width:0;box-sizing:border-box;color:inherit;background:var(--surface,#fff);border:1px solid var(--line,#b9d3d5);border-radius:8px;padding:10px;font:inherit}
+.cl33-commercial-group textarea{min-height:90px;resize:vertical}
+.cl33-commercial-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.cl33-commercial button{min-height:44px}
+.cl33-commercial button:disabled{opacity:.55;cursor:not-allowed}
+[data-theme=dark] .cl33-commercial{background:var(--surface,#17383d);color:var(--text,#e8ffff)}
+@media(max-width:550px){.cl33-commercial{padding:14px}}

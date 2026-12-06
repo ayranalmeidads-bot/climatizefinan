@@ -12,3 +12,5 @@ const src=fs.readFileSync(p,'utf8');for(const m of src.matchAll(/(?:\$\(|getElem
 assert.equal((html.match(/role="tab" /g)||[]).length,5,'Five primary modules');
 assert.ok(!ids.includes('form-register'),'Public registration form remains');
 console.log('Static checks passed: '+scripts.length+' scripts, '+ids.length+' unique IDs, five primary tabs. No runtime or backend assurance.');
+
+cp.execFileSync(process.execPath,['tests/commercial-v33.cjs'],{stdio:'inherit'});

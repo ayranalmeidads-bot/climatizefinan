@@ -1,0 +1,23 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {normalize,changes,persist}=require('../commercial-v33.js');
+(async()=>{
+ assert.equal(normalize({entry_percent:'0'}).entry_percent,0);
+ assert.equal(normalize({entry_percent:''}).entry_percent,null);
+ assert.equal(normalize({cash_discount_percent:'12,50'}).cash_discount_percent,12.5);
+ assert.equal(normalize({cnpj:'00.000.000/0000-00'}).cnpj,'00000000000000');
+ for(const bad of [{entry_percent:'100.01'},{entry_percent:'0.001'},{quote_validity_days:'0'},{additional_warranty_days:'1.2'},{cnpj:'x'},{business_name:'x'.repeat(161)}])assert.throws(()=>normalize(bad));
+ assert.deepEqual(changes({entry_percent:'0'},{entry_percent:null}),{entry_percent:0});
+ assert.deepEqual(changes({entry_percent:''},{entry_percent:0}),{entry_percent:null});
+ assert.deepEqual(changes({entry_percent:'50'},{entry_percent:50}),{});
+ const calls=[],row={user_id:'A',updated_at:'v2',entry_percent:0};
+ const db={from:t=>{calls.push(['from',t]);const q={insert:p=>{calls.push(['insert',p]);return q;},update:p=>{calls.push(['update',p]);return q;},eq:(k,v)=>{calls.push(['eq',k,v]);return q;},select:()=>q,maybeSingle:async()=>({data:row,error:null})};return q;}};
+ await persist(db,'A',null,{entry_percent:0});assert.deepEqual(calls[1],['insert',{user_id:'A',entry_percent:0}]);
+ calls.length=0;
+ await persist(db,'A',{user_id:'A',updated_at:'v1'},{entry_percent:0});
+ assert.deepEqual(calls.slice(1),[['update',{entry_percent:0}],['eq','user_id','A'],['eq','updated_at','v1']]);
+ await assert.rejects(persist(db,'B',{user_id:'A',updated_at:'v1'},{entry_percent:0}));
+ row.user_id='B';await assert.rejects(persist(db,'A',null,{entry_percent:0}));
+ assert.deepEqual(await persist(db,'A',null,{}),{unchanged:true});
+ console.log('Commercial settings: validation, null/zero, minimal patch, insert/update and owner/version checks passed (mock only).');
+})().catch(e=>{console.error(e);process.exitCode=1;});
