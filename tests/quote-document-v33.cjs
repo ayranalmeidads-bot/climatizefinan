@@ -1,0 +1,22 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {identity,conditions,defaults,request}=require('../quote-document-v33.js');
+(async()=>{
+ assert.deepEqual(identity({responsible_name:'A',phone:'123',address:'Rua A',email:null}),['Responsável: A','Telefone / WhatsApp: 123','Endereço: Rua A']);
+ assert.deepEqual(identity({responsible_name:'B',phone:'456'}),['Responsável: B','Telefone / WhatsApp: 456']);
+ assert.deepEqual(conditions({}),[]);
+ assert.ok(conditions({entry_percent:0,additional_warranty_days:0}).join(' ').includes('0%'));
+ assert.deepEqual(defaults({quote_validity_days:7,cash_discount_percent:0}),{validity:7,discount:0});
+ assert.deepEqual(defaults({quote_validity_days:null,cash_discount_percent:null}),{});
+ const q={id:'quote-a',user_id:'A',atualizado_em:'v1'};
+ const d={id:'doc-a',user_id:'A',quote_id:'quote-a',version:1,prepared_at:'2026-12-06',template_version:'quote-v33.1',quote_data:{id:'quote-a',user_id:'A',itens:[]},commercial_data:{responsible_name:'A',phone:'123'}};
+ let response={data:{status:'needs_issue',next_version:1},error:null},calls=[];
+ const db={rpc:async(n,p)=>{calls.push([n,p]);return response;}};
+ assert.equal((await request(db,q,'A')).status,'needs_issue');assert.equal(calls[0][1].p_create,false);
+ response={data:{status:'ready',document:d},error:null};assert.equal((await request(db,q,'A',true)).document.commercial_data.phone,'123');assert.equal(calls[1][1].p_create,true);
+ await assert.rejects(request(db,q,'B'));
+ response={data:{status:'ready',document:{...d,user_id:'B'}},error:null};await assert.rejects(request(db,q,'A'));
+ response={data:{status:'profile_required'},error:null};assert.equal((await request(db,q,'A')).status,'profile_required');
+ response={data:null,error:{code:'42501'}};await assert.rejects(request(db,q,'A'));
+ console.log('Quote document: profile selection, defaults, RPC/owner/version guards passed (mock).');
+})().catch(e=>{console.error(e);process.exitCode=1;});

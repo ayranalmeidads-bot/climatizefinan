@@ -233,6 +233,21 @@
     avisoFluxo(message,true);return flash(message,true);
   }
 
+  let commercialDefaultsRun=0;
+  async function applyCommercialDefaults(){
+    const run=++commercialDefaultsRun, epoch=sessionEpoch,uid=user?.id;
+    if(!uid||!db)return;
+    const current=()=>run===commercialDefaultsRun&&epoch===sessionEpoch&&user?.id===uid&&!activeQuote&&!$('orc-id').value&&!$('orc-form-wrap').classList.contains('hidden')&&!quoteDirty;
+    try{
+      const a=await db.auth.getUser();if(!current()||a.error||a.data?.user?.id!==uid)return;
+      const r=await db.from('climatize_commercial_settings_v33').select('user_id,quote_validity_days,cash_discount_percent').eq('user_id',uid).maybeSingle();
+      const verify=await db.auth.getUser();if(!current()||verify.error||verify.data?.user?.id!==uid)return;
+      if(r.error||(r.data&&r.data.user_id!==uid))throw Error('Configuração indisponível');
+      const d=window.ClimatizeQuoteDocument.defaults(r.data);
+      if(d.validity!==undefined)$('orc-validade').value=d.validity;
+      if(d.discount!==undefined){$('orc-desconto-tipo').value='percentual';$('orc-desconto').value=d.discount;atualizarTotais();}
+    }catch{if(current())flash('Não foi possível consultar seus padrões comerciais. Confira a validade e o desconto antes de salvar.',true);}
+  }
   function limparFormulario() {
     quoteDirty=false;activeQuote=null;$('orc-form').reset();$('orc-id').value='';$('orc-status').value='rascunho';$('orc-validade').value='5';$('orc-data').value=dataLocal();
     $('orc-desconto').value='0';$('orc-desconto-real').value='0';$('orc-itens').replaceChildren();$('orc-itens-real').replaceChildren();
@@ -245,7 +260,7 @@
     $('orc-status').querySelectorAll('option').forEach(opt=>opt.disabled=false);
     $('orc-pdf').disabled=true;chavePagamento=null;
     abrirPainelOrc('orc-proposta-panel',false);limparAvisoFluxo();
-    $('orc-revisoes').textContent='Este orçamento ainda não foi salvo.';$('orc-revisoes-wrap').open=false;atualizarTotais();atualizarResumoOrcamento(null);$('orc-form-wrap').scrollIntoView({behavior:'smooth'});
+    $('orc-revisoes').textContent='Este orçamento ainda não foi salvo.';$('orc-revisoes-wrap').open=false;atualizarTotais();atualizarResumoOrcamento(null);$('orc-form-wrap').scrollIntoView({behavior:'smooth'});applyCommercialDefaults();
   }
   function abrirOrcamento(id) {
     const q=orcamentos.find(o=>o.id===id);if(!q)return flash('Orçamento não encontrado.',true);
@@ -478,24 +493,49 @@
     const res=await fetch('climatize.png');if(!res.ok)throw new Error('Logo indisponível');
     const blob=await res.blob();return new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>{logoBase64=rd.result;resolve(logoBase64);};rd.onerror=reject;rd.readAsDataURL(blob);});
   }
+  let pdfRun=null;
   async function gerarPdf(q) {
     if(q&&activeQuote?.id===q.id&&!$('orc-form-wrap').classList.contains('hidden')&&quoteDirty){
       return flash('Há alterações não salvas. Salve o orçamento antes de baixar o PDF para evitar perda de dados.',true);
     }
     if(!q)return flash('Salve o orçamento antes de gerar o PDF.',true);
     if(!window.jspdf?.jsPDF)return flash('Biblioteca de PDF indisponível. Confira a conexão e tente novamente.',true);
-    const code=q.id.slice(0,8).toUpperCase();
-    const nomePdf=await ClimatizeDialog.askPdfName(`Climatize_Orcamento_${q.cliente_nome}_${code}`);
-    if(!nomePdf)return;
+    if(pdfRun)return;
+    const uid=user?.id, epoch=sessionEpoch, run={};
+    if(!uid||q.user_id!==uid)return flash('Orçamento indisponível.',true);
+    pdfRun=run;
+    const live=()=>pdfRun===run&&sessionEpoch===epoch&&user?.id===uid&&!$('app-dashboard').classList.contains('hidden')&&!window.ClimatizeAuthFlow?.isBlockingDashboard()&&!!$('clim-central-lock')&&$('clim-central-lock').hidden;
+    async function verify(){
+      if(!live()||(activeQuote?.id===q.id&&!$('orc-form-wrap').classList.contains('hidden')&&quoteDirty))throw Error('Sessão ou orçamento alterado.');
+      const a=await db.auth.getUser();if(!live()||a.error||a.data?.user?.id!==uid)throw Error('Sessão alterada.');
+    }
     try {
+      await verify();
+      const api=window.ClimatizeQuoteDocument;
+      let result=await api.request(db,q,uid,false);
+      await verify();
+      const needsProfile=()=>{flash('Configure seu nome e os dados que deseja exibir em Mais > Configurações comerciais. Depois volte ao orçamento.',true);$('cl33-commercial-open')?.click();};
+      if(result.status==='profile_required'){needsProfile();return;}
+      const create=result.status==='needs_issue';
+      if(create){
+        const yes=await ClimatizeDialog.confirm('Será registrada a versão '+result.next_version+' com os dados comerciais salvos. Se já existia um PDF anterior sem registro de versão, este será um novo documento, não uma reprodução daquele PDF.',{titulo:'Preparar versão do orçamento',confirmar:'Preparar PDF'});
+        if(!yes)return;
+      }
+      const code=q.id.slice(0,8).toUpperCase();
+      const nomePdf=await ClimatizeDialog.askPdfName('Climatize_Orcamento_'+q.cliente_nome+'_'+code);
+      if(!nomePdf)return;
+      await verify();
+      if(create){result=await api.request(db,q,uid,true);await verify();}
+      if(result.status==='profile_required'){needsProfile();return;}
+      const snapshot=result.document, profile=snapshot.commercial_data;
+      q=snapshot.quote_data;
       const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'}),W=210,H=297;
       const teal=[7,79,85],turq=[65,183,198],light=[238,248,249],ink=[27,52,59];
       function setfill(c){doc.setFillColor(...c);}function settext(c){doc.setTextColor(...c);}
       let logoImg=null;try{logoImg=await logo();}catch(err){console.warn('Logo não carregada no PDF',err);}
       function page(){setfill([255,255,255]);doc.rect(0,0,W,H,'F');setfill(teal);doc.rect(0,0,W,48,'F');setfill(turq);doc.rect(0,47,W,1,'F');
-        doc.setFont('helvetica','bold');doc.setFontSize(8);settext([255,255,255]);doc.text('CLIMATIZE AR-CONDICIONADO',204,10,{align:'right'});doc.setFont('helvetica','normal');doc.setFontSize(7.7);
-        doc.text('Tel.: (77) 99877-7658',204,18,{align:'right'});doc.text('allysonrener1999@gmail.com',204,24,{align:'right'});
-        doc.text('CNPJ 44.022.609/0001-37',204,30,{align:'right'});doc.text('Téc. responsável: Allyson Rener',204,36,{align:'right'});
+        doc.setFont('helvetica','bold');doc.setFontSize(10);settext([255,255,255]);doc.text('CLIMATIZE AR-CONDICIONADO',196,17,{align:'right'});doc.setFont('helvetica','normal');doc.setFontSize(9);
+        doc.text('Orçamento '+code+' · Versão '+snapshot.version,196,28,{align:'right'});
         try{if(!logoImg)throw Error('Logo indisponível');doc.addImage(logoImg,'PNG',13,4,63,39);}catch{doc.setFontSize(19);doc.text('CLIMATIZE',14,25);}
         doc.setDrawColor(210,225,228);doc.line(14,282,196,282);doc.setFontSize(8);settext([80,104,110]);doc.text('Climatize · Conforto e bem-estar para cada ambiente',14,289);doc.text(`${doc.internal.getNumberOfPages()}`,196,289,{align:'right'});
       }
@@ -509,7 +549,12 @@
       function paragraph(value,{x=18,width=174,size=9,step=4.7,bold=false,color=ink}={}){const lines=wrap(value,width,size,bold);for(const line of lines){ensure(step);font(size,bold,color);doc.text(line,x,y+step*.75);y+=step;}}
       page();font(17,true);doc.text('ORÇAMENTO DE SERVIÇOS',14,61);y=65;
       paragraph(`Nº ${code}  •  Emissão: ${dataFormatada(q.emissao)}  •  Validade: ${q.validade_dias} dias`,{x:14,width:182,size:9});y+=4;
-      paragraph(`CLIENTE: ${q.cliente_nome||'Não informado'}`,{bold:true});
+      paragraph('Versão '+snapshot.version+' · Registro: '+new Date(snapshot.prepared_at).toLocaleString('pt-BR'),{x:14,width:182,size:8});
+      paragraph('ID do documento: '+snapshot.id,{x:14,width:182,size:7});y+=3;
+      heading('PRESTADOR DO SERVIÇO');
+      for(const line of api.identity(profile))paragraph(line,{size:8,step:4.2});
+      y+=4;heading('CLIENTE');
+      paragraph(q.cliente_nome||'Não informado',{bold:true});
       paragraph(`Telefone: ${q.cliente_telefone||'Não informado'}`,{size:8});
       paragraph(`Local: ${q.cliente_endereco||'A combinar'}`,{size:8});y+=6;
       function heading(label){ensure(12);setfill(teal);doc.roundedRect(14,y,182,10,1.5,1.5,'F');font(9,true,[255,255,255]);doc.text(label,18,y+6.5);y+=12;}
@@ -532,9 +577,11 @@
       ensure(44);y+=6;font(9);doc.text(`Subtotal: ${dinheiro(q.subtotal)}`,192,y,{align:'right'});
       y+=7;doc.text(`Desconto à vista: - ${dinheiro(q.desconto_valor)}`,192,y,{align:'right'});
       y+=5;setfill(teal);doc.roundedRect(105,y,91,15,2,2,'F');font(13,true,[255,255,255]);doc.text(`TOTAL: ${dinheiro(q.total)}`,190,y+10,{align:'right'});y+=22;
-      const cond=[`Aprovação e agendamento mediante pagamento de 50% do valor total, salvo acordo específico.`, `Garantia: 90 dias legais + 90 dias adicionais para defeitos no serviço executado.`,`Não realizamos serviços de elétrica, hidráulica e alvenaria.`,`Proposta válida por ${q.validade_dias} dias a partir de ${dataFormatada(q.emissao)}.`,...(q.observacoes?[q.observacoes]:[])];
+      const cond=[...api.conditions(profile),'Proposta válida por '+q.validade_dias+' dias a partir de '+dataFormatada(q.emissao)+'.',...(q.observacoes?[q.observacoes]:[])];
       ensure(20);heading('CONDIÇÕES E OBSERVAÇÕES');
       for(const l of cond){paragraph('• '+l,{x:15,width:179,size:8,step:4.4});y+=1.5;}
+      if(profile.document_footer){y+=4;paragraph(profile.document_footer,{x:15,width:179,size:8,step:4.4});}
+      await verify();
       doc.save(nomePdf);
       // Somente a geração pela tela de edição encerra o formulário; PDFs baixados
       // diretamente do histórico não mudam o orçamento aberto em outra tela.
@@ -542,7 +589,8 @@
         $('orc-form-wrap').classList.add('hidden');$('orc-list-wrap').classList.remove('hidden');
         renderOrcamentos();$('orc-list-wrap').scrollIntoView({behavior:'smooth',block:'start'});
       }
-    } catch(e){erro(e);}
+    } catch(e){if(live())flash('Não foi possível preparar o PDF. Confira a conexão, seus dados comerciais e se o orçamento está atualizado. Se persistir, procure o suporte.',true);}
+    finally{if(pdfRun===run)pdfRun=null;}
   }
 
   function listeners() {
@@ -582,7 +630,7 @@
     $('btn-logout').addEventListener('click',()=>{resetSession();modulo('financeiro');});
     window.addEventListener('cl33:open-quote',e=>{if(user&&orcamentos.some(q=>q.id===e.detail?.id&&q.user_id===user.id)){modulo('orcamentos');abrirOrcamento(e.detail.id);}else flash('Atendimento indisponível. Atualize os registros.',true);});
   }
-  function resetSession(){sessionEpoch++;carregando=false;user=null;orcamentos=[];compromissos=[];recebimentos=[];desconsiderados.clear();activeQuote=null;chavePagamento=null;quoteDirty=false;for(const id of ['orc-form','agenda-form'])$(id)?.reset();for(const id of ['orc-itens','orc-itens-real','orc-recebimentos','orc-revisoes','orc-lista','agenda-dia-lista','cal-grid'])$(id)?.replaceChildren();for(const id of ['orc-form-wrap','agenda-form-wrap'])$(id)?.classList.add('hidden');$('orc-list-wrap')?.classList.remove('hidden');}
+  function resetSession(){sessionEpoch++;pdfRun=null;commercialDefaultsRun++;carregando=false;user=null;orcamentos=[];compromissos=[];recebimentos=[];desconsiderados.clear();activeQuote=null;chavePagamento=null;quoteDirty=false;for(const id of ['orc-form','agenda-form'])$(id)?.reset();for(const id of ['orc-itens','orc-itens-real','orc-recebimentos','orc-revisoes','orc-lista','agenda-dia-lista','cal-grid'])$(id)?.replaceChildren();for(const id of ['orc-form-wrap','agenda-form-wrap'])$(id)?.classList.add('hidden');$('orc-list-wrap')?.classList.remove('hidden');}
   listeners();
   if(db){
     db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'&&session?.user&&!window.ClimatizeAuthFlow?.isBlockingDashboard()){setTimeout(()=>sessao().catch(erro),0);}else if(event==='SIGNED_OUT'){resetSession();}});

@@ -14,3 +14,5 @@ assert.ok(!ids.includes('form-register'),'Public registration form remains');
 console.log('Static checks passed: '+scripts.length+' scripts, '+ids.length+' unique IDs, five primary tabs. No runtime or backend assurance.');
 
 cp.execFileSync(process.execPath,['tests/commercial-v33.cjs'],{stdio:'inherit'});
+
+cp.execFileSync(process.execPath,['tests/quote-document-v33.cjs'],{stdio:'inherit'});
