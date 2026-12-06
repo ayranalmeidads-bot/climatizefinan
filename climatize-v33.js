@@ -7,7 +7,7 @@ const dateKey=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(
 const monthKey=d=>dateKey(d).slice(0,7);
 const visible=()=>!$('app-dashboard').classList.contains('hidden')&&!window.ClimatizeAuthFlow?.isBlockingDashboard();
 const node=(tag,content,cls)=>{const e=document.createElement(tag);if(content!=null)e.textContent=content;if(cls)e.className=cls;return e;};
-let generation=0, timer=null, chart=null, rows=[], owner=null;
+let generation=0, timer=null, chart=null, rows=[], owner=null, lastRefresh=0;
 const menu=$('cl33-menu');
 document.addEventListener('click',e=>{if(menu.open&&!menu.contains(e.target))menu.open=false;});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){menu.open=false;menu.querySelector('summary').focus();}});
@@ -21,7 +21,7 @@ function clear(message='Consultando suas informações…'){
  $('cl33-clients-list').replaceChildren();$('cl33-client-status').textContent=message;
  $('cl33-projection-status').textContent=message;$('cl33-chart-wrap').hidden=true;if(chart){chart.destroy();chart=null;}
 }
-function schedule(){if(!visible())return;clearTimeout(timer);timer=setTimeout(refresh,120);}
+function schedule(){if(!visible())return;clearTimeout(timer);timer=setTimeout(refresh,200);}
 async function all(table,columns,uid,order='id'){
  let data=[];
  for(let start=0;;start+=500){
@@ -61,7 +61,7 @@ function project(t){
 }
 function alert(text,module,priority='info',id){const b=node('button',text);b.type='button';b.dataset.priority=priority;b.onclick=()=>{go(module);if(id)$(id)?.scrollIntoView({block:'start'});};$('cl33-alerts').append(b);}
 async function refresh(){
- if(!db||!visible())return;const run=++generation;rows=[];owner=null;$('cl33-greeting').textContent='Olá!';$('cl33-status').textContent='Consultando…';$('cl33-alerts').replaceChildren();$('cl33-next').replaceChildren();$('cl33-next').parentElement.hidden=true;$('cl33-clients-list').replaceChildren();$('cl33-client-status').textContent='Consultando…';$('cl33-projection-status').textContent='Consultando…';$('cl33-chart-wrap').hidden=true;if(chart){chart.destroy();chart=null;}
+ if(!db||!visible())return;lastRefresh=Date.now();const run=++generation;rows=[];owner=null;$('cl33-greeting').textContent='Olá!';$('cl33-status').textContent='Consultando…';$('cl33-alerts').replaceChildren();$('cl33-next').replaceChildren();$('cl33-next').parentElement.hidden=true;$('cl33-clients-list').replaceChildren();$('cl33-client-status').textContent='Consultando…';$('cl33-projection-status').textContent='Consultando…';$('cl33-chart-wrap').hidden=true;if(chart){chart.destroy();chart=null;}
  try{
   const u=await db.auth.getUser();if(u.error||!u.data?.user)throw Error('Sessão indisponível');const uid=u.data.user.id;
   const result=await Promise.allSettled([all('climatize_agenda_v2','id,user_id,titulo,inicio,fim',uid),all('climatize_orcamentos_v2','id,user_id,cliente_nome,cliente_telefone,status,total,total_realizado,emissao',uid),all('climatize_recebimentos_v2','id,user_id,orcamento_id,valor',uid),all('climatize_orcamentos_desconsiderados_v2','orcamento_id,user_id',uid,'orcamento_id'),all('climatize_feedback_beta10','id,user_id,replied_at',uid),all('transacoes','id,user_id,tipo,valor,data',uid)]);
@@ -79,7 +79,8 @@ async function refresh(){
 $('cl33-refresh').addEventListener('click',refresh);
 if(db){db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(owner&&session?.user?.id!==owner)){clear('Sessão encerrada.');}if(event==='SIGNED_IN'||event==='INITIAL_SESSION')schedule();});}
 new MutationObserver(()=>{if(visible())schedule();else clear('Sessão encerrada.');}).observe($('app-dashboard'),{attributes:true,attributeFilter:['class']});
-window.addEventListener('cl33:data-changed',schedule);window.addEventListener('focus',schedule);
+window.addEventListener('cl33:data-changed',schedule);window.addEventListener('focus',()=>{if(Date.now()-lastRefresh>60000)schedule();});
+for(const [m,id] of [['agenda','agenda-novo'],['orcamentos','orc-novo']])document.querySelector('.cl33-shortcuts [data-go-module="'+m+'"]')?.addEventListener('click',()=>$(id)?.click());
 $('btn-logout').addEventListener('click',()=>clear('Encerrando sessão…'));
 if(visible())schedule();
 })();
