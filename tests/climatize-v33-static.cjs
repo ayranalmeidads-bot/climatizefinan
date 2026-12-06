@@ -16,3 +16,5 @@ console.log('Static checks passed: '+scripts.length+' scripts, '+ids.length+' un
 cp.execFileSync(process.execPath,['tests/commercial-v33.cjs'],{stdio:'inherit'});
 
 cp.execFileSync(process.execPath,['tests/quote-document-v33.cjs'],{stdio:'inherit'});
+
+cp.execFileSync(process.execPath,['tests/signature-v33.cjs'],{stdio:'inherit'});

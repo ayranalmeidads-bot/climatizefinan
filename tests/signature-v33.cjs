@@ -1,0 +1,27 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {validate,parseCurrent,loadSignature,storeSignature}=require('../signature-v33.js');
+(async()=>{
+ const uid='A', id='00000000-0000-4000-8000-000000000001', next='00000000-0000-4000-8000-000000000002', strokes=[[[10,20],[40,35],[70,40],[90,65],[120,80],[200,90]]];
+ const current={status:'active',user_id:uid,version_id:id,version:1,format:'strokes-v1',strokes,sha256:'a'.repeat(64),created_at:'2026-12-06T20:00:00Z'};
+ assert.equal(validate(strokes),true);
+ for(const s of [null,[],[[[1,2]]],[[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0]]],[[[10,20],[40,35],[70,40],[90,65],[120,80],[1001,90]]],[[[10,20],[40,35],[70,40],[90,65],[120,80],[200.5,90]]],Array(65).fill(strokes[0])])assert.equal(validate(s),false);
+ assert.equal(parseCurrent(current,uid).version_id,id);
+ assert.throws(()=>parseCurrent(current,'B'));
+ assert.throws(()=>parseCurrent({...current,sha256:'bad'},uid));
+ assert.deepEqual(parseCurrent({status:'none',version_id:null},uid),{status:'none',version_id:null});
+ let response={data:current,error:null};const calls=[];
+ const db={rpc:async(n,p)=>{calls.push([n,p]);return response;}};
+ assert.equal((await loadSignature(db,uid)).version,1);
+ response={data:{status:'active',user_id:uid,version_id:next,version:2},error:null};
+ assert.equal((await storeSignature(db,uid,current,strokes,true)).version,2);
+ assert.deepEqual(calls[1],['climatize_v33_signature_save',{p_strokes:strokes,p_expected_version:id,p_confirm:true}]);
+ await assert.rejects(storeSignature(db,uid,current,strokes,false));
+ await assert.rejects(storeSignature(db,'B',current,strokes,true));
+ response={data:{status:'disabled',user_id:uid,version_id:next,version:2},error:null};
+ assert.equal((await storeSignature(db,uid,current,null,true)).status,'disabled');
+ response={data:{status:'unchanged',user_id:uid,version_id:id,version:1},error:null};
+ assert.equal((await storeSignature(db,uid,current,strokes,true)).status,'unchanged');
+ response={data:null,error:{code:'40001'}};await assert.rejects(storeSignature(db,uid,current,strokes,true));
+ console.log('20 checks: signature validation, owner, confirmation, version and mock RPC passed.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

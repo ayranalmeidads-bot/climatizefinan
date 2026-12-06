@@ -45,3 +45,8 @@
 .cl33-commercial button:disabled{opacity:.55;cursor:not-allowed}
 [data-theme=dark] .cl33-commercial{background:var(--surface,#17383d);color:var(--text,#e8ffff)}
 @media(max-width:550px){.cl33-commercial{padding:14px}}
+
+.cl33-signature canvas{display:block;width:100%;height:auto;aspect-ratio:3/1;background:#fff;border:1px solid #91acb0;border-radius:12px;box-sizing:border-box}
+.cl33-signature canvas[data-drawing="true"]{touch-action:none;cursor:crosshair;border:2px solid #168b8b}
+.cl33-signature-confirm{display:flex;gap:10px;align-items:flex-start;padding:10px 0}
+.cl33-signature-confirm input{width:20px;height:20px;flex:none;margin:0}
