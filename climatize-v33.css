@@ -73,3 +73,8 @@
 .cl33-warranty canvas{width:100%;height:auto;background:white;border:1px solid #91acb0;border-radius:10px;margin:12px 0}
 .cl33-warranty label:not([hidden]){display:flex;align-items:flex-start;gap:10px;padding:12px 0}
 .cl33-warranty label input{flex:none;width:20px;height:20px}
+
+.cl33-os [hidden]{display:none!important}
+.cl33-os #cl33-os-body{overflow-wrap:anywhere}
+.cl33-os h3{margin:14px 0 6px;font-size:1rem}
+.cl33-os label:not([hidden]){display:flex;gap:10px;padding:12px 0;align-items:flex-start}
