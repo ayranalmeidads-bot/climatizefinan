@@ -3,11 +3,16 @@
 // ==========================================
 const SUPABASE_URL = "https://ditkzuoqdgxkziwjkege.supabase.co";
 const SUPABASE_KEY = "sb_publishable_XRwRbPVyeDggyeYcbA0fQQ_ImSkKoi6";
-// CLIMATIZE 2.3.3: somente redirecionamentos públicos de cadastro e recuperação.
-// O endereço HTTPS é explícito: nunca enviar e-mail com retorno ao localhost.
-const CLIMATIZE_AUTH_URL = 'https://ayranalmeidads-bot.github.io/climatizefinan/index.html';
-// Recuperação usa uma página independente: evita abertura do dashboard antes da nova senha.
-const CLIMATIZE_PASSWORD_RESET_URL = 'https://ayranalmeidads-bot.github.io/climatizefinan/reset-password.html';
+// R1.41: origens de autenticação explícitas, sem redirecionamento a hosts arbitrários.
+const CLIMATIZE_AUTH_BASE = Object.freeze({
+    'https://ayranalmeidads-bot.github.io': 'https://ayranalmeidads-bot.github.io/climatizefinan/',
+    'https://climatizefinan.pages.dev': 'https://climatizefinan.pages.dev/',
+    'https://climatize-3-3-acesso-restrito.climatizefinan.pages.dev': 'https://climatize-3-3-acesso-restrito.climatizefinan.pages.dev/'
+});
+const CLIMATIZE_AUTH_ROOT = Object.prototype.hasOwnProperty.call(CLIMATIZE_AUTH_BASE, window.location.origin) ? CLIMATIZE_AUTH_BASE[window.location.origin] : CLIMATIZE_AUTH_BASE['https://climatizefinan.pages.dev'];
+const CLIMATIZE_AUTH_URL = CLIMATIZE_AUTH_ROOT + 'index.html';
+// Recuperação permanece na página independente.
+const CLIMATIZE_PASSWORD_RESET_URL = CLIMATIZE_AUTH_ROOT + 'reset-password.html';
 const climatizeReturnURL = new URL(window.location.href);
 const climatizeReturnQuery = climatizeReturnURL.searchParams;
 const climatizeReturnHash = new URLSearchParams(climatizeReturnURL.hash.slice(1));
