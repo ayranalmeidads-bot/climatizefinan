@@ -65,3 +65,11 @@
 .cl33-completion #cl33-completion-content p{margin:5px 0}
 .cl33-completion #cl33-completion-confirm-wrap:not([hidden]){display:flex;align-items:flex-start;gap:10px;padding:12px 0}
 .cl33-completion #cl33-completion-check{flex:none;width:20px;height:20px}
+
+.cl33-warranty [hidden]{display:none!important}
+.cl33-warranty #cl33-warranty-history,.cl33-warranty #cl33-warranty-body{overflow-wrap:anywhere}
+.cl33-warranty h3{font-size:1rem;margin:14px 0 6px}
+.cl33-warranty p{margin:5px 0}
+.cl33-warranty canvas{width:100%;height:auto;background:white;border:1px solid #91acb0;border-radius:10px;margin:12px 0}
+.cl33-warranty label:not([hidden]){display:flex;align-items:flex-start;gap:10px;padding:12px 0}
+.cl33-warranty label input{flex:none;width:20px;height:20px}

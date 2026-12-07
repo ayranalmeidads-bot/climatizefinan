@@ -258,7 +258,7 @@
     $('orc-form').querySelectorAll('input,select,textarea,button').forEach(el=>el.disabled=false);
     $('orc-itens-real').querySelectorAll('input,select,button').forEach(el=>el.disabled=false);
     $('orc-status').querySelectorAll('option').forEach(opt=>opt.disabled=false);
-    $('orc-pdf').disabled=true;$('orc-completion-open').classList.add('hidden');chavePagamento=null;
+    $('orc-pdf').disabled=true;$('orc-completion-open').classList.add('hidden');$('orc-warranty-open').classList.add('hidden');chavePagamento=null;
     abrirPainelOrc('orc-proposta-panel',false);limparAvisoFluxo();
     $('orc-revisoes').textContent='Este orçamento ainda não foi salvo.';$('orc-revisoes-wrap').open=false;atualizarTotais();atualizarResumoOrcamento(null);$('orc-form-wrap').scrollIntoView({behavior:'smooth'});applyCommercialDefaults();
   }
@@ -278,7 +278,7 @@
     $('orc-realizacao-wrap').classList.toggle('hidden',q.status==='cancelado'||desconsiderados.has(q.id));
     $('orc-recebimento-wrap').classList.toggle('hidden',q.status==='cancelado'||desconsiderados.has(q.id));
     if(desconsiderados.has(q.id)){$('orc-form').querySelectorAll('input,select,textarea,button').forEach(el=>el.disabled=true);$('orc-itens-real').querySelectorAll('input,select,button').forEach(el=>el.disabled=true);}
-    $('orc-pdf').disabled=false;$('orc-completion-open').classList.toggle('hidden',q.status!=='realizado'||desconsiderados.has(q.id));$('orc-completion-open').disabled=q.status!=='realizado'||desconsiderados.has(q.id);
+    $('orc-pdf').disabled=false;$('orc-completion-open').classList.toggle('hidden',q.status!=='realizado'||desconsiderados.has(q.id));$('orc-completion-open').disabled=q.status!=='realizado'||desconsiderados.has(q.id);$('orc-warranty-open').classList.toggle('hidden',q.status!=='realizado'||desconsiderados.has(q.id));$('orc-warranty-open').disabled=q.status!=='realizado'||desconsiderados.has(q.id);
     $('orc-correcao-wrap').classList.toggle('hidden',desconsiderados.has(q.id));
     const pagos=recebimentos.filter(p=>p.orcamento_id===q.id),totalPago=cents(pagos.reduce((a,p)=>a+Number(p.valor),0));
     const bloqueado=pagos.length>0;
@@ -622,6 +622,7 @@
     ['orc-desconto','orc-desconto-tipo','orc-desconto-real'].forEach(id=>$(id).addEventListener('input',atualizarTotais));
     $('orc-confirmar-real').onclick=confirmarRealizacao;$('orc-registrar-pagamento').onclick=receber;
     $('orc-completion-open').onclick=()=>{if(!activeQuote||quoteDirty)return avisoFluxo('Salve e confira os serviços executados antes de registrar a data de conclusão.',true);const q=activeQuote,uid=user?.id,epoch=sessionEpoch;window.ClimatizeCompletionUI?.open(q,uid,()=>sessionEpoch===epoch&&user?.id===uid&&activeQuote?.id===q.id&&activeQuote?.atualizado_em===q.atualizado_em&&!quoteDirty&&!$('orc-form-wrap').classList.contains('hidden'));};
+    $('orc-warranty-open').onclick=()=>{if(!activeQuote||quoteDirty)return avisoFluxo('Salve e confira os serviços executados antes de emitir o certificado.',true);const q=activeQuote,uid=user?.id,epoch=sessionEpoch;window.ClimatizeWarrantyUI?.open(q,uid,()=>sessionEpoch===epoch&&user?.id===uid&&activeQuote?.id===q.id&&activeQuote?.atualizado_em===q.atualizado_em&&!quoteDirty&&!$('orc-form-wrap').classList.contains('hidden'));};
     $('orc-anular-recebimento').onclick=()=>executarCorrecao('recebimento');
     $('orc-desconsiderar').onclick=()=>executarCorrecao('desconsiderar');
     $('orc-agendar').onchange=()=>$('orc-agendar-campos').classList.toggle('hidden',!$('orc-agendar').checked);
@@ -631,7 +632,7 @@
     $('btn-logout').addEventListener('click',()=>{resetSession();modulo('financeiro');});
     window.addEventListener('cl33:open-quote',e=>{if(user&&orcamentos.some(q=>q.id===e.detail?.id&&q.user_id===user.id)){modulo('orcamentos');abrirOrcamento(e.detail.id);}else flash('Atendimento indisponível. Atualize os registros.',true);});
   }
-  function resetSession(){window.ClimatizeCompletionUI?.close();window.ClimatizeReceiptUI?.close();sessionEpoch++;pdfRun=null;commercialDefaultsRun++;carregando=false;user=null;orcamentos=[];compromissos=[];recebimentos=[];desconsiderados.clear();activeQuote=null;chavePagamento=null;quoteDirty=false;for(const id of ['orc-form','agenda-form'])$(id)?.reset();for(const id of ['orc-itens','orc-itens-real','orc-recebimentos','orc-revisoes','orc-lista','agenda-dia-lista','cal-grid'])$(id)?.replaceChildren();for(const id of ['orc-form-wrap','agenda-form-wrap'])$(id)?.classList.add('hidden');$('orc-list-wrap')?.classList.remove('hidden');}
+  function resetSession(){window.ClimatizeWarrantyUI?.close();window.ClimatizeCompletionUI?.close();window.ClimatizeReceiptUI?.close();sessionEpoch++;pdfRun=null;commercialDefaultsRun++;carregando=false;user=null;orcamentos=[];compromissos=[];recebimentos=[];desconsiderados.clear();activeQuote=null;chavePagamento=null;quoteDirty=false;for(const id of ['orc-form','agenda-form'])$(id)?.reset();for(const id of ['orc-itens','orc-itens-real','orc-recebimentos','orc-revisoes','orc-lista','agenda-dia-lista','cal-grid'])$(id)?.replaceChildren();for(const id of ['orc-form-wrap','agenda-form-wrap'])$(id)?.classList.add('hidden');$('orc-list-wrap')?.classList.remove('hidden');}
   listeners();
   if(db){
     db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'&&session?.user&&!window.ClimatizeAuthFlow?.isBlockingDashboard()){setTimeout(()=>sessao().catch(erro),0);}else if(event==='SIGNED_OUT'){resetSession();}});
