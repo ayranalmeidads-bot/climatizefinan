@@ -1,4 +1,4 @@
-/* Climatize 2.3.4: recuperação independente, sem carregar dashboard ou módulos financeiros. */
+/* Climatize R1.43: recuperação e convite administrativo independentes, sem carregar dashboard. */
 (() => {
   'use strict';
   const AUTH_URL = 'https://ditkzuoqdgxkziwjkege.supabase.co';
@@ -19,6 +19,9 @@
   let auth = null;
   let trustedRecoveryEvent = false;
   let authorized = false;
+  let inviteUserId = null;
+  const inviteMode = proof.type === 'invite' || params.get('type') === 'invite' || fragment.get('type') === 'invite';
+  const inviteInvalid = 'O convite é inválido, expirou ou já foi utilizado. Solicite um novo convite ao suporte ou use Esqueci minha senha se a conta já foi confirmada.';
 
   function show(view) {
     ['reset-validating', 'reset-password-form', 'reset-result'].forEach(id => {
@@ -31,7 +34,7 @@
     text.textContent = message;
     text.classList.toggle('is-success', success);
     text.classList.toggle('is-error', !success);
-    byId('reset-login-link').href = success ? './index.html?auth_reset=success' : './index.html';
+    byId('reset-login-link').href = success && !inviteMode ? './index.html?auth_reset=success' : './index.html';
     show('reset-result');
   }
   function feedback(msg) {
@@ -46,7 +49,46 @@
   }
   const invalidLink = 'Este link de recuperação não pôde ser validado ou expirou. Volte ao login, toque em “Esqueci minha senha” e solicite um novo e-mail.';
 
+  // Only a one-time invite token in the fragment is accepted in this mode.
+  // Do not consume a token on page load; keep the session in memory, separate from existing logins.
+  async function prepareInvite() {
+    const token = fragment.get('token_hash');
+    clearSensitiveURL();
+    if (proof.error || !token || token.length > 1024 || fragment.getAll('token_hash').length !== 1 || fragment.getAll('type').length !== 1 || fragment.get('type') !== 'invite' || params.has('type') || params.has('token_hash') || proof.code || proof.accessToken || fragment.has('refresh_token')) {
+      return result('Convite necessário', inviteInvalid);
+    }
+    if (!window.supabase?.createClient) return result('Serviço indisponível','Abra novamente o link do convite quando estiver conectado.');
+    byId('reset-heading').textContent = 'Bem-vindo ao Climatize!';
+    byId('reset-progress-text').textContent = 'Confirme seu convite para cadastrar sua senha de acesso. Se já estiver conectado em outra conta, prefira uma janela anônima.';
+    const accept = document.createElement('button');
+    accept.type = 'button'; accept.className = 'btn-primary'; accept.textContent = 'Confirmar meu convite';
+    byId('reset-validating').append(accept);
+    accept.addEventListener('click', async () => {
+      if (accept.disabled) return;
+      accept.disabled = true;
+      try {
+        auth = window.supabase.createClient(AUTH_URL, AUTH_KEY, {
+          auth: { detectSessionInUrl: false, persistSession: false, autoRefreshToken: false, storageKey: 'climatize-invite-memory' }
+        }).auth;
+        const {data,error} = await auth.verifyOtp({token_hash: token,type:'invite'});
+        if (error || !data?.session?.access_token || !data?.user?.id) throw new Error('invite');
+        const verified = await auth.getUser();
+        if (verified.error || verified.data?.user?.id !== data.user.id) throw new Error('identity');
+        inviteUserId = data.user.id;
+        authorized = true;
+        byId('reset-password-one').focus();
+        show('reset-password-form');
+        byId('reset-password-one').focus();
+      } catch {
+        if (auth) { try { await auth.signOut({scope:'local'}); } catch {} }
+        authorized = false; inviteUserId = null;
+        result('Não foi possível confirmar o convite',inviteInvalid);
+      }
+    });
+  }
+
   async function validate() {
+    if (inviteMode) return prepareInvite();
     if (proof.error) {
       clearSensitiveURL();
       return result('Link expirado ou inválido', invalidLink);
@@ -105,7 +147,8 @@
 
   byId('reset-password-form').addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!authorized || !auth) return feedback('A recuperação não foi validada. Solicite um novo link.');
+    if (!authorized || !auth) return feedback('O link não foi validado. Solicite um novo link.');
+    if (byId('reset-confirm').disabled) return;
     const password = byId('reset-password-one').value;
     const confirm = byId('reset-password-two').value;
     if (password.length < 8) return feedback('A senha deve ter pelo menos 8 caracteres.');
@@ -114,6 +157,14 @@
     button.disabled = true;
     byId('reset-feedback').classList.add('hidden');
     try {
+      if (inviteMode) {
+        const verified = await auth.getUser();
+        if (verified.error || !inviteUserId || verified.data?.user?.id !== inviteUserId) {
+          authorized = false;
+          try { await auth.signOut({scope:'local'}); } catch {}
+          return result('Sessão do convite indisponível',inviteInvalid);
+        }
+      }
       const {error} = await auth.updateUser({password});
       if (error) throw error;
       authorized = false;
@@ -121,7 +172,7 @@
       byId('reset-password-two').value = '';
       const {error: signOutError} = await auth.signOut({scope:'local'});
       if (signOutError) throw new Error('Senha alterada, mas não foi possível encerrar a sessão automaticamente.');
-      result('Senha alterada com sucesso!', 'Sua nova senha foi salva. Volte ao login e entre com seu e-mail e a senha que acabou de criar.', true);
+      result(inviteMode ? 'Acesso configurado!' : 'Senha alterada com sucesso!', 'Sua senha foi salva. Volte ao login e entre com seu e-mail e a senha que acabou de criar.', true);
     } catch (error) {
       console.warn('Climatize: falha ao salvar nova senha:', error?.message);
       if (!authorized) result('Senha atualizada', 'A senha foi atualizada, mas não foi possível encerrar a sessão. Feche o aplicativo e abra o login para entrar com a nova senha.', true);

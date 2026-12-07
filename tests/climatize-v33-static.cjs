@@ -31,3 +31,6 @@ cp.execFileSync(process.execPath,['tests/service-completion-v33.cjs'],{stdio:'in
 cp.execFileSync(process.execPath,['tests/warranty-document-v33.cjs'],{stdio:'inherit'});
 
 cp.execFileSync(process.execPath,['tests/work-order-v33.cjs'],{stdio:'inherit'});
+
+cp.execFileSync(process.execPath,['--check','reset-password.js'],{stdio:'inherit'});
+cp.execFileSync(process.execPath,['tests/invite-v33.cjs'],{stdio:'inherit'});
