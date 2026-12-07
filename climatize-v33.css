@@ -50,3 +50,11 @@
 .cl33-signature canvas[data-drawing="true"]{touch-action:none;cursor:crosshair;border:2px solid #168b8b}
 .cl33-signature-confirm{display:flex;gap:10px;align-items:flex-start;padding:10px 0}
 .cl33-signature-confirm input{width:20px;height:20px;flex:none;margin:0}
+
+.cl33-receipt-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cl33-receipt h3{margin:16px 0 5px;font-size:.95rem;color:inherit}
+.cl33-receipt #cl33-receipt-body p{margin:5px 0;overflow-wrap:anywhere}
+.cl33-receipt canvas{width:100%;height:auto;background:white;border:1px solid #91acb0;border-radius:10px;margin:12px 0}
+.cl33-receipt [hidden]{display:none!important}
+.cl33-receipt label:not([hidden]){display:flex;align-items:flex-start;gap:10px;padding:10px 0}
+.cl33-receipt label input{width:20px;height:20px;flex:none}
