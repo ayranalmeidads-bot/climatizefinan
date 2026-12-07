@@ -35,3 +35,7 @@
  .header-actions .theme-toggle,.header-actions .btn-logout{min-width:36px;min-height:39px;padding:6px}
  .module-nav .module-tab{font-size:.64rem;padding:6px 1px}
 }
+
+/* R1.44 tour: navegação visual sem disparar operações dos módulos. */
+.cl-tour-dim{background:#00192170}.cl-tour-target{outline:3px solid #14b8a6!important;outline-offset:3px;scroll-margin-top:100px}.cl-tour-menu-step{justify-content:flex-start;align-items:flex-end}.cl-tour-menu-step .cl-tour-card{max-height:min(48vh,400px)}
+@media(max-width:540px){.cl-tour-dim{align-items:flex-end}.cl-tour-card{max-height:46vh;padding:16px}.cl-tour-menu-step .cl-tour-card{max-height:38vh}.cl33-menu-panel{max-height:48vh;overflow:auto}.cl-tour-card h2{font-size:1.16rem}.cl-tour-card p{font-size:.88rem}.cl-tour-actions{margin-top:10px;gap:5px}.cl-tour-actions button{min-height:38px}}

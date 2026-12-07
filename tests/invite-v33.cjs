@@ -18,7 +18,7 @@ async function scenario(url,{reject=false,wrongUser=false,wrongBeforeSave=false}
   assert.equal(valid.calls.some(x=>x[0]==='verify'),false,'no token consumed on load');
   await valid.save();assert.equal(valid.calls.some(x=>x[0]==='password'),false,'no save before confirmation');
   await valid.accept();assert.deepEqual(valid.calls.find(x=>x[0]==='verify'),['verify','invite','fake-token']);
-  assert.equal(valid.options().persistSession,false);assert.equal(valid.options().detectSessionInUrl,false);
+  assert.equal(valid.options().auth.persistSession,false);assert.equal(valid.options().auth.detectSessionInUrl,false);
   await valid.accept();assert.equal(valid.calls.filter(x=>x[0]==='verify').length,1);
   await valid.save();assert.equal(valid.calls.filter(x=>x[0]==='password').length,1);assert.equal(valid.get('reset-result-title').textContent,'Acesso configurado!');
   for(const suffix of ['#type=invite','#type=invite&token_hash=a&token_hash=b','#type=invite&token_hash=a&access_token=x','?type=invite&token_hash=x']){
