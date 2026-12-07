@@ -1,0 +1,8 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const src=fs.readFileSync('licenca-v33.js','utf8');
+const block=src.slice(src.indexOf('function contractPDF('),src.indexOf('async function downloadContract('));
+const fn=vm.runInNewContext(block+';contractPDF',{date:v=>v});
+class PDF{constructor(){this.texts=[];this.pages=1;}setTextColor(){}setFont(){}setFontSize(){}setFillColor(){}rect(){}text(t){this.texts.push(t)}addPage(){this.pages++}}
+const c={id:'mock',mode:'paid',amount_cents:68000,sha256:'a'.repeat(64),issuer:{legal_name:'Emitente fictício',document:'Fictício',contact:'Fictício'},customer_name:'Titular fictício',starts_on:'2027-01-01',ends_on:'2028-01-01',initial_due_dates:['2027-01-01'],body:'Cláusula de teste\n'.repeat(60),accepted_at:'2027-01-01T12:00:00Z'};
+const pdf=fn(c,PDF);assert.ok(pdf.pages>1);assert.ok(pdf.texts.includes('CÓPIA PARA CONSULTA — ACEITE REGISTRADO'));assert.ok(pdf.texts.join(' ').includes('Titular fictício'));assert.ok(pdf.texts.join(' ').includes('a'.repeat(20)));assert.ok(fn({...c,accepted_at:null},PDF).texts.includes('CÓPIA PARA CONSULTA — AGUARDANDO ACEITE'));assert.throws(()=>fn({...c,sha256:'invalid'},PDF));assert.ok(src.includes("x.id===id&&x.user_id===u"));assert.ok(src.includes("await who()!==u||!valid(g,u)"));console.log('Contract consultation copy: layout/owner static + mock passed; no real browser or PDF bytes.');
