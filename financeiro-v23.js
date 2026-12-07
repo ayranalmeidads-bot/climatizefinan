@@ -7,7 +7,7 @@ const SUPABASE_KEY = "sb_publishable_XRwRbPVyeDggyeYcbA0fQQ_ImSkKoi6";
 const CLIMATIZE_AUTH_BASE = Object.freeze({
     'https://ayranalmeidads-bot.github.io': 'https://ayranalmeidads-bot.github.io/climatizefinan/',
     'https://climatizefinan.pages.dev': 'https://climatizefinan.pages.dev/',
-    'https://climatize-3-3-acesso-restrito.climatizefinan.pages.dev': 'https://climatize-3-3-acesso-restrito.climatizefinan.pages.dev/'
+    'https://climatize-3-3-acesso-restrit.climatizefinan.pages.dev': 'https://climatize-3-3-acesso-restrit.climatizefinan.pages.dev/'
 });
 const CLIMATIZE_AUTH_ROOT = Object.prototype.hasOwnProperty.call(CLIMATIZE_AUTH_BASE, window.location.origin) ? CLIMATIZE_AUTH_BASE[window.location.origin] : CLIMATIZE_AUTH_BASE['https://climatizefinan.pages.dev'];
 const CLIMATIZE_AUTH_URL = CLIMATIZE_AUTH_ROOT + 'index.html';
