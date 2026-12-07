@@ -58,3 +58,10 @@
 .cl33-receipt [hidden]{display:none!important}
 .cl33-receipt label:not([hidden]){display:flex;align-items:flex-start;gap:10px;padding:10px 0}
 .cl33-receipt label input{width:20px;height:20px;flex:none}
+
+.cl33-completion [hidden]{display:none!important}
+.cl33-completion #cl33-completion-content{overflow-wrap:anywhere}
+.cl33-completion #cl33-completion-content h3{font-size:1rem;margin:14px 0 6px}
+.cl33-completion #cl33-completion-content p{margin:5px 0}
+.cl33-completion #cl33-completion-confirm-wrap:not([hidden]){display:flex;align-items:flex-start;gap:10px;padding:12px 0}
+.cl33-completion #cl33-completion-check{flex:none;width:20px;height:20px}

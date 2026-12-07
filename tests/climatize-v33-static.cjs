@@ -12,7 +12,7 @@ const control=fs.readFileSync('control-v24.js','utf8');
 assert.ok(control.includes("locked.id='clim-central-lock'"),'Maintenance overlay creator missing');
 assert.ok(control.includes('document.body.prepend(notice,locked)'),'Maintenance overlay insertion missing');
 dynamicIds.add('clim-central-lock');
-for(const p of ['climatize-v33.js','agenda-duracao-v33.js','financeiro-v23.js','modulos-v23.js','signature-v33.js','receipt-document-v33.js']){
+for(const p of ['climatize-v33.js','agenda-duracao-v33.js','financeiro-v23.js','modulos-v23.js','signature-v33.js','receipt-document-v33.js','service-completion-v33.js']){
 const src=fs.readFileSync(p,'utf8');for(const m of src.matchAll(/(?:\$\(|getElementById\()['"]([a-zA-Z0-9_-]+)['"]\)/g))assert.ok(ids.includes(m[1])||dynamicIds.has(m[1]),p+' refers to missing '+m[1]);}
 assert.equal((html.match(/role="tab" /g)||[]).length,5,'Five primary modules');
 assert.ok(!ids.includes('form-register'),'Public registration form remains');
@@ -25,3 +25,5 @@ cp.execFileSync(process.execPath,['tests/quote-document-v33.cjs'],{stdio:'inheri
 cp.execFileSync(process.execPath,['tests/signature-v33.cjs'],{stdio:'inherit'});
 
 cp.execFileSync(process.execPath,['tests/receipt-document-v33.cjs'],{stdio:'inherit'});
+
+cp.execFileSync(process.execPath,['tests/service-completion-v33.cjs'],{stdio:'inherit'});

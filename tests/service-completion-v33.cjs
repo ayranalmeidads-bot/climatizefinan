@@ -1,0 +1,28 @@
+'use strict';
+const assert=require('node:assert/strict'),{params,preview,record,current,request}=require('../service-completion-v33.js');
+(async()=>{
+ const ids=Array.from({length:4},(_,i)=>'00000000-0000-4000-8000-00000000000'+(i+1)),[uid,q,r,b]=ids;
+ const rev='2026-12-06T20:00:00.123456+00:00',expected={user_id:uid,quote_id:q,quote_revision:rev},d={completed_on:'2026-12-04',additional_days:30,terms:'QA',exclusions:'',reason:''};
+ const s={...expected,customer:{name:'Cliente QA',service_address:''},items_performed:[{descricao:'Instalação',quantidade:1}],completed_on:d.completed_on,additional_warranty_days:30,warranty_terms:'QA',exclusions:'',legal_warranty_preserved:true};
+ const hash='a'.repeat(64),p={status:'preview',preview_hash:hash,payload:{snapshot:s,version:1,reason:''}},rec={id:r,...expected,version:1,snapshot:s,completed_on:d.completed_on,additional_warranty_days:30,warranty_terms:'QA',exclusions:'',reason:'',confirmation_sha256:hash,recorded_at:rev},ok={status:'recorded',record:rec};
+ const args=params(expected,d);assert.equal(args.p_confirm_hash,null);
+ assert.equal(preview(p,expected,args).completed_on,d.completed_on);
+ assert.equal(record(rec,expected).version,1);
+ assert.throws(()=>params(expected,{...d,completed_on:'2026-02-30'}));
+ assert.throws(()=>params(expected,{...d,additional_days:-1}));
+ assert.throws(()=>preview({...p,payload:{...p.payload,snapshot:{...s,user_id:b}}},expected,args));
+ assert.throws(()=>preview({...p,payload:{...p.payload,snapshot:{...s,legal_warranty_preserved:false}}},expected,args));
+ assert.throws(()=>preview({...p,payload:{...p.payload,snapshot:{...s,additional_warranty_days:31}}},expected,args));
+ assert.throws(()=>record({...rec,completed_on:'2026-12-05'},expected));
+ assert.throws(()=>record(rec,{...expected,quote_revision:'2026-12-06T20:00:00.123457+00:00'}));
+ let data={status:'date_required',quote_revision:rev};const calls=[];const db={rpc:async(n,v)=>{calls.push([n,v]);return {data,error:null};}};
+ assert.equal((await current(db,expected)).status,'date_required');
+ data=p;assert.equal((await request(db,expected,d)).status,'preview');
+ data=ok;assert.equal((await request(db,expected,d,hash)).record.id,r);
+ assert.equal(calls[2][1].p_confirm_hash,hash);
+ await assert.rejects(request(db,expected,d,'b'.repeat(64)));
+ data=p;await assert.rejects(request(db,expected,d,hash));
+ data={status:'needs_review',quote_revision:'2026-12-07T20:00:00+00:00',record:rec};assert.equal((await current(db,{...expected,quote_revision:data.quote_revision})).status,'needs_review');
+ data={status:'invalidated'};assert.equal((await current(db,expected)).status,'invalidated');
+ console.log('18 service-completion assertions passed (synthetic mock RPC).');
+})().catch(e=>{console.error(e);process.exitCode=1;});
