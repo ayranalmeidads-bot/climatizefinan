@@ -1,0 +1,80 @@
+/* Climatize 3.3: camada aditiva, sem alterar os módulos legados. */
+.cl33-menu {position:relative}
+.cl33-menu summary {list-style:none;cursor:pointer;border:1px solid #5e909475;border-radius:12px;padding:10px 15px;color:#e7ffff;font-weight:700}
+.cl33-menu summary::-webkit-details-marker{display:none}
+.cl33-menu-panel{position:absolute;z-index:30;right:0;top:calc(100% + 8px);width:min(260px,85vw);background:var(--surface,#fff);color:var(--text,#14363b);box-shadow:0 12px 35px #0003;border:1px solid var(--line,#b9d3d5);border-radius:14px;padding:8px;display:grid;gap:4px}
+.cl33-menu:not([open]) .cl33-menu-panel{display:none}
+.cl33-menu-panel button{width:100%;text-align:left;justify-content:flex-start;color:inherit;background:transparent;border:0;padding:10px;min-height:44px;border-radius:8px;cursor:pointer}
+.cl33-menu-panel button:hover,.cl33-menu-panel button:focus-visible{background:#168c8c22}
+.cl33-day{display:block;min-height:0}
+.cl33-day .hero-actions{margin-top:14px;display:flex;flex-direction:row;flex-wrap:wrap}
+.cl33-day h1{font-size:clamp(1.35rem,3vw,2rem)}
+.cl33-day details{margin:12px 0;color:#eaffff}
+.cl33-day summary{cursor:pointer}
+.cl33-alerts{display:grid;gap:6px;margin-top:10px}
+.cl33-alerts button{background:#ffffff13;color:#fff;border:1px solid #ffffff28;border-radius:9px;padding:9px 12px;text-align:left;cursor:pointer}
+.cl33-alerts button[data-priority="attention"]{border-left:4px solid #facc69}
+.cl33-shortcuts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:8px}
+.cl33-shortcuts button{display:grid;justify-items:center;gap:5px;padding:8px 3px;background:var(--surface,#fff);color:inherit;border:1px solid var(--line,#d5e4e4);border-radius:12px;min-width:0;cursor:pointer;font:inherit;font-size:.76rem;line-height:1.2}
+.cl33-shortcuts svg{width:24px;height:24px;stroke:#168b8b;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.cl33-chart{height:235px;position:relative}
+.cl33-history-list{display:grid;gap:8px;margin-top:12px}
+.cl33-history-list button{text-align:left;display:grid;gap:5px;white-space:normal}
+.cl33-duration{display:grid;gap:8px;margin:8px 0}
+.cl33-duration label{display:grid;gap:4px}
+.cl33-duration input,.cl33-duration select{width:100%}
+.cl33-duration .cl33-end-note{font-size:.82rem;color:var(--muted)}
+.cl33-dashboard-row{display:block}
+@media(max-width:550px){.cl33-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}.cl33-day .hero-actions{flex-direction:row}.cl33-menu-panel{position:absolute}}
+
+/* Commercial settings — scoped to native modal; follows application theme. */
+.cl33-commercial{width:min(680px,calc(100vw - 24px));max-height:90vh;overflow:auto;box-sizing:border-box;border:1px solid var(--line,#b9d3d5);border-radius:18px;background:var(--surface,#fff);color:var(--text,#14363b);padding:20px}
+.cl33-commercial::backdrop{background:#071f27b8}
+.cl33-commercial-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cl33-commercial h2{margin:0;font-size:1.3rem}
+.cl33-commercial p{margin:10px 0;line-height:1.5}
+.cl33-commercial fieldset{min-width:0;padding:0;border:0;margin:0}
+.cl33-commercial details{padding:12px;margin:10px 0;border:1px solid var(--line,#b9d3d5);border-radius:12px}
+.cl33-commercial summary{font-weight:700;cursor:pointer}
+.cl33-commercial-group{display:grid;gap:12px;margin-top:12px}
+.cl33-commercial-group label{display:grid;gap:4px;font-size:.92rem}
+.cl33-commercial-group input,.cl33-commercial-group textarea{width:100%;min-width:0;box-sizing:border-box;color:inherit;background:var(--surface,#fff);border:1px solid var(--line,#b9d3d5);border-radius:8px;padding:10px;font:inherit}
+.cl33-commercial-group textarea{min-height:90px;resize:vertical}
+.cl33-commercial-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.cl33-commercial button{min-height:44px}
+.cl33-commercial button:disabled{opacity:.55;cursor:not-allowed}
+[data-theme=dark] .cl33-commercial{background:var(--surface,#17383d);color:var(--text,#e8ffff)}
+@media(max-width:550px){.cl33-commercial{padding:14px}}
+
+.cl33-signature canvas{display:block;width:100%;height:auto;aspect-ratio:3/1;background:#fff;border:1px solid #91acb0;border-radius:12px;box-sizing:border-box}
+.cl33-signature canvas[data-drawing="true"]{touch-action:none;cursor:crosshair;border:2px solid #168b8b}
+.cl33-signature-confirm{display:flex;gap:10px;align-items:flex-start;padding:10px 0}
+.cl33-signature-confirm input{width:20px;height:20px;flex:none;margin:0}
+
+.cl33-receipt-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cl33-receipt h3{margin:16px 0 5px;font-size:.95rem;color:inherit}
+.cl33-receipt #cl33-receipt-body p{margin:5px 0;overflow-wrap:anywhere}
+.cl33-receipt canvas{width:100%;height:auto;background:white;border:1px solid #91acb0;border-radius:10px;margin:12px 0}
+.cl33-receipt [hidden]{display:none!important}
+.cl33-receipt label:not([hidden]){display:flex;align-items:flex-start;gap:10px;padding:10px 0}
+.cl33-receipt label input{width:20px;height:20px;flex:none}
+
+.cl33-completion [hidden]{display:none!important}
+.cl33-completion #cl33-completion-content{overflow-wrap:anywhere}
+.cl33-completion #cl33-completion-content h3{font-size:1rem;margin:14px 0 6px}
+.cl33-completion #cl33-completion-content p{margin:5px 0}
+.cl33-completion #cl33-completion-confirm-wrap:not([hidden]){display:flex;align-items:flex-start;gap:10px;padding:12px 0}
+.cl33-completion #cl33-completion-check{flex:none;width:20px;height:20px}
+
+.cl33-warranty [hidden]{display:none!important}
+.cl33-warranty #cl33-warranty-history,.cl33-warranty #cl33-warranty-body{overflow-wrap:anywhere}
+.cl33-warranty h3{font-size:1rem;margin:14px 0 6px}
+.cl33-warranty p{margin:5px 0}
+.cl33-warranty canvas{width:100%;height:auto;background:white;border:1px solid #91acb0;border-radius:10px;margin:12px 0}
+.cl33-warranty label:not([hidden]){display:flex;align-items:flex-start;gap:10px;padding:12px 0}
+.cl33-warranty label input{flex:none;width:20px;height:20px}
+
+.cl33-os [hidden]{display:none!important}
+.cl33-os #cl33-os-body{overflow-wrap:anywhere}
+.cl33-os h3{margin:14px 0 6px;font-size:1rem}
+.cl33-os label:not([hidden]){display:flex;gap:10px;padding:12px 0;align-items:flex-start}

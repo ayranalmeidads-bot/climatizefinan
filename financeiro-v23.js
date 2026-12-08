@@ -3,11 +3,16 @@
 // ==========================================
 const SUPABASE_URL = "https://ditkzuoqdgxkziwjkege.supabase.co";
 const SUPABASE_KEY = "sb_publishable_XRwRbPVyeDggyeYcbA0fQQ_ImSkKoi6";
-// CLIMATIZE 2.3.3: somente redirecionamentos públicos de cadastro e recuperação.
-// O endereço HTTPS é explícito: nunca enviar e-mail com retorno ao localhost.
-const CLIMATIZE_AUTH_URL = 'https://ayranalmeidads-bot.github.io/climatizefinan/index.html';
-// Recuperação usa uma página independente: evita abertura do dashboard antes da nova senha.
-const CLIMATIZE_PASSWORD_RESET_URL = 'https://ayranalmeidads-bot.github.io/climatizefinan/reset-password.html';
+// R1.41: origens de autenticação explícitas, sem redirecionamento a hosts arbitrários.
+const CLIMATIZE_AUTH_BASE = Object.freeze({
+    'https://ayranalmeidads-bot.github.io': 'https://ayranalmeidads-bot.github.io/climatizefinan/',
+    'https://climatizefinan.pages.dev': 'https://climatizefinan.pages.dev/',
+    'https://climatize-3-3-acesso-restrit.climatizefinan.pages.dev': 'https://climatize-3-3-acesso-restrit.climatizefinan.pages.dev/'
+});
+const CLIMATIZE_AUTH_ROOT = Object.prototype.hasOwnProperty.call(CLIMATIZE_AUTH_BASE, window.location.origin) ? CLIMATIZE_AUTH_BASE[window.location.origin] : CLIMATIZE_AUTH_BASE['https://climatizefinan.pages.dev'];
+const CLIMATIZE_AUTH_URL = CLIMATIZE_AUTH_ROOT + 'index.html';
+// Recuperação permanece na página independente.
+const CLIMATIZE_PASSWORD_RESET_URL = CLIMATIZE_AUTH_ROOT + 'reset-password.html';
 const climatizeReturnURL = new URL(window.location.href);
 const climatizeReturnQuery = climatizeReturnURL.searchParams;
 const climatizeReturnHash = new URLSearchParams(climatizeReturnURL.hash.slice(1));
@@ -32,6 +37,8 @@ const CATEGORIAS = {
 
 // Estado da Aplicação
 let transacoes = [];
+let cl33FinanceEpoch=0, cl33FinanceOwner=null;
+function cl33ClearFinance(){cl33FinanceEpoch++;cl33FinanceOwner=null;transacoes=[];for(const id of ['total-entradas','total-saidas','saldo-liquido'])document.getElementById(id).textContent='—';try{renderTabela();updateChart();if(typeof atualizarFiltrosExportacao==='function')atualizarFiltrosExportacao();}catch{};}
 let chartInstance = null;
 
 // ==========================================
@@ -40,18 +47,15 @@ let chartInstance = null;
 const screenAuth = document.getElementById('auth-screen');
 const appDashboard = document.getElementById('app-dashboard');
 const formLogin = document.getElementById('form-login');
-const formRegister = document.getElementById('form-register');
 const formTransacao = document.getElementById('form-transacao');
 
 const selectTipo = document.getElementById('t-tipo');
 const selectCategoria = document.getElementById('t-categoria');
 
-const linkGoRegister = document.getElementById('go-to-register');
-const linkGoLogin = document.getElementById('go-to-login');
 const btnLogout = document.getElementById('btn-logout');
 
-// Login, cadastro e recuperação compartilham o mesmo cartão, sem nova página.
-const authForms = ['form-login','form-register','form-recovery-email','form-recovery-password','auth-link-result'];
+// Login e recuperação compartilham o mesmo cartão, sem nova página.
+const authForms = ['form-login','form-recovery-email','form-recovery-password','auth-link-result'];
 function showAuthForm(id) {
     authForms.forEach(name => document.getElementById(name).classList.toggle('active',name===id));
     screenAuth.classList.remove('hidden');
@@ -88,16 +92,6 @@ selectTipo.addEventListener('change', atualizarOpcoesCategorias);
 // ==========================================
 // AUTENTICAÇÃO E FLUXO DE TELAS
 // ==========================================
-linkGoRegister.addEventListener('click', (e) => {
-    e.preventDefault();
-    showAuthForm('form-register');
-});
-
-linkGoLogin.addEventListener('click', (e) => {
-    e.preventDefault();
-    showAuthForm('form-login');
-});
-
 formLogin.addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = document.getElementById('login-email').value;
@@ -120,37 +114,13 @@ formLogin.addEventListener('submit', async (e) => {
     }
 });
 
-formRegister.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const nome = document.getElementById('reg-nome').value;
-    const email = document.getElementById('reg-email').value;
-    const senha = document.getElementById('reg-senha').value;
-
-    try {
-        const { error } = await supabase10.auth.signUp({ 
-            email, 
-            password: senha,
-            options: { data: { nome: nome, termos_versao: '1.0', termos_aceito_em: new Date().toISOString() }, emailRedirectTo: `${CLIMATIZE_AUTH_URL}?auth_action=confirmed` }
-        });
-        if (error) throw error;
-
-        showAuthForm('form-login');
-        await ClimatizeDialog.alert('Cadastro solicitado! Confira seu e-mail e clique no link para confirmar sua conta. Depois, volte a esta tela para entrar.', {titulo:'Verifique seu e-mail'});
-    } catch (error) {
-        const aviso=/email rate limit|too many requests|rate limit/i.test(error?.message||'')
-            ? 'O envio de e-mails atingiu um limite temporário. Aguarde um pouco e tente novamente.'
-            : /user already registered|already registered|already exists/i.test(error?.message||'')
-              ? 'Este e-mail já possui cadastro. Entre ou utilize a recuperação de senha.'
-              : 'Não foi possível concluir o cadastro. Verifique os dados e tente novamente.';
-        ClimatizeDialog.alert(aviso,{titulo:'Cadastro não concluído'});
-    }
-});
-
 btnLogout.addEventListener('click', async () => {
-    await supabase10.auth.signOut();
     appDashboard.classList.add('hidden');
-    screenAuth.classList.remove('hidden');
+    cl33ClearFinance();
+    try {const {error}=await supabase10.auth.signOut();if(error)throw error;window.location.reload();}
+    catch {await ClimatizeDialog.alert('Não foi possível confirmar a saída. Tente novamente ou feche o aplicativo.');window.location.reload();}
 });
+if(supabase10)supabase10.auth.onAuthStateChange((event,session)=>{if(ClimatizeAuthFlow.blocking)return;if(event==='SIGNED_OUT'||(cl33FinanceOwner&&session?.user?.id!==cl33FinanceOwner)){appDashboard.classList.add('hidden');cl33ClearFinance();setTimeout(()=>window.location.reload(),0);}});
 
 // ==========================================
 // CONFIRMAÇÃO DE E-MAIL E RECUPERAÇÃO DE SENHA — 2.3.3
@@ -288,10 +258,11 @@ async function initDashboard() {
 }
 
 async function buscarTransacoes() {
+    const epoch=++cl33FinanceEpoch;
     try {
         const { data: { user } } = await supabase10.auth.getUser();
-        if (!user) return;
-
+        if (!user||epoch!==cl33FinanceEpoch) return;
+        cl33FinanceOwner=user.id;
         const { data, error } = await supabase10
             .from('transacoes')
             .select('*')
@@ -299,12 +270,16 @@ async function buscarTransacoes() {
 
         if (error) throw error;
 
+        const verify=await supabase10.auth.getUser();
+        if(epoch!==cl33FinanceEpoch||verify.error||verify.data?.user?.id!==user.id)return;
+        if(!Array.isArray(data)||data.some(t=>t.user_id!==user.id))throw Error('Dados de conta divergente');
         transacoes = data;
         updateCalculos();
         renderTabela();
         if(typeof atualizarFiltrosExportacao==='function')atualizarFiltrosExportacao();
-        updateChart();
+        updateChart();window.dispatchEvent(new Event("cl33:data-changed"));
     } catch (error) {
+        if(epoch!==cl33FinanceEpoch)return;cl33ClearFinance();
         console.error("Erro ao buscar transações:", error.message);
     }
 }
@@ -397,7 +372,7 @@ function formatarDataFinanceira(iso){
 // Fazemos também a pré-checagem no cliente e nunca liberamos edição se ela falhar.
 async function validarTransacaoLivre(id){
     const {data,error}=await supabase10.from('climatize_recebimentos_v2')
-      .select('id').eq('transacao_id',String(id)).limit(1);
+      .select('id').eq('transacao_id',String(id)).eq('user_id',uid).limit(1);
     if(error && !['42P01','PGRST205'].includes(error.code))throw new Error('Não foi possível verificar o vínculo com orçamentos. Operação cancelada por segurança.');
     // Se a tabela ainda não existir, nenhuma receita v2 poderá estar vinculada.
     if(data?.length)throw new Error('Este lançamento pertence a um recebimento de orçamento e não pode ser editado ou excluído isoladamente.');
@@ -473,6 +448,8 @@ formEditarTransacao.addEventListener('submit',async e=>{
 // FUNÇÃO DE EXCLUSÃO CORRIGIDA
 // ==========================================
 async function deletarTransacao(id) {
+    const session=await supabase10.auth.getUser();const uid=session.data?.user?.id;
+    if(session.error||!uid||!transacoes.some(t=>String(t.id)===String(id)&&t.user_id===uid)){ClimatizeDialog.alert('Lançamento indisponível para esta conta.');return;}
     // Registros originados dos orçamentos V2 são conciliados: não excluir isoladamente.
     try {
         const {data:pagos, error:pgErr} = await supabase10.from('climatize_recebimentos_v2').select('id').eq('transacao_id',String(id)).limit(1);
@@ -485,7 +462,7 @@ async function deletarTransacao(id) {
         const { error } = await supabase10
             .from('transacoes')
             .delete()
-            .match({ id: id }); // Mantém a exclusão original e as políticas RLS existentes
+            .match({ id: id, user_id:uid }); // Defesa complementar; RLS permanece obrigatória
 
         if (error) throw error;
 

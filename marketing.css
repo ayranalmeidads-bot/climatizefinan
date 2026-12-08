@@ -132,3 +132,20 @@
 .mkt-count-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 
 .mkt-editor-status{margin:6px 0;color:#c6edf4;font-size:.8rem;line-height:1.4;overflow-wrap:anywhere}.mkt-editor-status:empty{display:none}
+
+/* R154 — relacionamento, abaixo do editor existente; sem mudanças globais. */
+.cl154-models{margin-top:16px}.cl154-models>summary{min-height:48px}.cl154-models .marketing-options-content>p{font-size:.85rem;color:var(--muted);margin:0}.cl154-models [hidden],#modulo-marketing .marketing-field:has(#mkt-logo-file)[hidden]{display:none!important}.cl154-dialog{width:min(92vw,600px);max-height:90dvh;border:1px solid var(--border);border-radius:16px;background:var(--surface,#fff);color:var(--text,#123);padding:16px;overflow:auto}.cl154-dialog::backdrop{background:#001a24cc}.cl154-dialog header{display:flex;align-items:center;justify-content:space-between;gap:8px}.cl154-dialog h2{font-size:1rem;margin:0}.cl154-preview-area{margin:12px 0;display:flex;justify-content:center}.cl154-preview-area canvas{max-width:100%;max-height:54dvh;width:auto;height:auto;object-fit:contain}.cl154-preview-area article{width:100%;padding:20px;background:white;border:1px solid #d4e5eb;border-radius:12px;color:#163b49;text-align:center;overflow-wrap:anywhere}.cl154-preview-area article img{width:min(100%,380px);height:auto}.cl154-preview-area article h3{color:#09657a}.cl154-preview-area article p{white-space:pre-wrap;line-height:1.6}.cl154-dialog .marketing-actions{margin-top:12px}.cl154-dialog p[role=status],#cl154-status{font-size:.8rem;overflow-wrap:anywhere}
+
+/* R1.57 — e-mails editoriais: mensagem em primeiro plano e logo oficial discreta no rodapé. */
+.cl154-preview-area article.cl154-email-shell{padding:0;overflow:hidden;border:1px solid #d6e7e9;border-radius:16px;background:#fff;color:#214c58;text-align:left;box-shadow:0 12px 28px rgba(5,40,55,.12)}
+.cl154-email-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 22px;background:#0a7181;color:#eaffff;font-size:.68rem;font-weight:800;letter-spacing:.15em}
+.cl154-email-top span:last-child{color:#f0d18c;font-size:1rem}
+.cl154-email-content{padding:24px 26px 18px}
+.cl154-email-content h3{margin:2px 0 16px;color:#0a5363;font:750 1.45rem/1.25 system-ui,Arial;text-align:left}
+.cl154-email-content>p{margin:0;color:#315964;font-size:.96rem;line-height:1.7;text-align:left;white-space:pre-wrap}
+.cl154-email-highlight{margin:22px 0;padding:13px 15px;border-radius:10px;background:#f1f8f9;color:#0a7181;font-size:.84rem;line-height:1.5;text-align:center}
+.cl154-email-sign{padding:18px 18px 20px;border-top:1px solid #e3eff0;background:#f7fbfb;text-align:center}
+.cl154-email-sign p{margin:0 0 12px!important;color:#315964!important;font-size:.84rem!important;line-height:1.5!important;text-align:center!important;white-space:pre-wrap}
+.cl154-email-sign p[hidden]{display:none!important}
+.cl154-preview-area article.cl154-email-shell #cl154-email-logo{display:block;width:185px;max-width:55%;height:auto;margin:0 auto}
+@media(max-width:430px){.cl154-email-content{padding:20px 17px 15px}.cl154-email-content h3{font-size:1.2rem}.cl154-email-content>p{font-size:.9rem}.cl154-preview-area article.cl154-email-shell #cl154-email-logo{width:150px}}

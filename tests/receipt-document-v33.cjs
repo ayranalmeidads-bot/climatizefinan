@@ -1,0 +1,36 @@
+'use strict';
+const assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
+const {preview,model,request,sections,verifySignature,canonicalSignature,render}=require('../receipt-document-v33.js');
+(async()=>{
+ const ids=Array.from({length:5},(_,i)=>'00000000-0000-4000-8000-00000000000'+(i+1)),[uid,q,r,d,s]=ids;
+ const exp={user_id:uid,quote_id:q,receipt_id:r},strokes=[[[10,20],[40,35],[70,40],[90,65],[120,80],[200,90]]];
+ const hash=Buffer.from(await webcrypto.subtle.digest('SHA-256',new TextEncoder().encode(canonicalSignature(strokes)))).toString('hex');
+ const snap={...exp,template_version:'receipt-v33.2',commercial_data:{responsible_name:'Ensaio'},customer:{name:'Cliente de ensaio'},items_basis:'contracted',items:[{description:'Serviço',quantity:'1',amount_cents:60000}],subtotal_cents:60000,discount_cents:0,service_total_cents:60000,received_cents:30000,paid_at_issue_cents:30000,payment_date:'2026-12-06',payment_method:null,signature_version_id:s,signature_sha256:hash};
+ const p={status:'preview',preview_hash:'b'.repeat(64),snapshot:snap,signature_strokes:strokes};
+ const at='2026-12-06T20:00:00Z',document={...snap,id:d,version:1,issued_at:at,preview_sha256:p.preview_hash,signature:{confirmed:true,user_id:uid,document_id:d,method:'handwritten-electronic',asset_version_id:s,sha256:hash,confirmed_at:at,format:'strokes-v1',strokes}},valid={status:'valid',document};
+ assert.equal(preview(p,exp).received,30000);
+ assert.equal(model(valid,exp).balance,30000);
+ assert.equal(model({status:'valid',document:{...document,paid_at_issue_cents:60000}},exp).balance,0);
+ assert.ok(sections(preview(p,exp)).flat(2).includes('Forma registrada: Não informada'));
+ assert.throws(()=>model(p,exp));
+ assert.throws(()=>preview({...p,snapshot:{...snap,user_id:s}},exp));
+ assert.throws(()=>preview({...p,snapshot:{...snap,paid_at_issue_cents:100000}},exp));
+ assert.throws(()=>model({status:'valid',document:{...document,signature:{...document.signature,confirmed:false}}},exp));
+ assert.throws(()=>model({status:'invalidated'},exp));
+ await verifySignature(strokes,hash,webcrypto);
+ await assert.rejects(verifySignature(strokes,'c'.repeat(64),webcrypto));
+ let response={data:p,error:null};const calls=[];const db={rpc:async(n,v)=>{calls.push([n,v]);return response;}};
+ assert.equal((await request(db,exp)).status,'preview');
+ assert.equal(calls[0][1].p_confirm_hash,null);
+ response={data:valid,error:null};assert.equal((await request(db,exp,p.preview_hash)).document.id,d);
+ assert.equal(calls[1][1].p_confirm_hash,p.preview_hash);
+ response={data:p,error:null};await assert.rejects(request(db,exp,p.preview_hash));
+ response={data:{status:'invalidated'},error:null};assert.equal((await request(db,exp)).status,'invalidated');
+ response={data:null,error:{code:'42501'}};await assert.rejects(request(db,exp));
+ class PDF{constructor(){this.pages=1;this.lines=[];}setFillColor(){}rect(){}setTextColor(){}setFont(){}setFontSize(){}text(v){this.lines.push(v);}addImage(){}addPage(){this.pages++;}splitTextToSize(v){return [v];}setDrawColor(){}setLineWidth(){}line(){}}
+ let n=0;const pdf=await render({jsPDF:PDF,envelope:valid,expected:exp,logoData:'synthetic',verifyCurrent:async()=>{n++;return true;},cryptoProvider:webcrypto});
+ assert.equal(n,2);assert.ok(pdf.lines.includes('Forma registrada: Não informada'));assert.ok(pdf.lines.some(x=>x.includes('Não substitui nota fiscal')));
+ await assert.rejects(render({jsPDF:PDF,envelope:valid,expected:exp,logoData:'synthetic',verifyCurrent:async()=>false,cryptoProvider:webcrypto}));
+ let v=0;await assert.rejects(render({jsPDF:PDF,envelope:valid,expected:exp,logoData:'synthetic',verifyCurrent:async()=>++v===1,cryptoProvider:webcrypto}));
+ console.log('Receipt integration: 22 assertions + signature integrity check passed (synthetic, mock RPC/PDF).');
+})().catch(e=>{console.error(e);process.exitCode=1;});
