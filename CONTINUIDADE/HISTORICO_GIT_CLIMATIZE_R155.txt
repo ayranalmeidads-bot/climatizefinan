@@ -1,0 +1,82 @@
+# Histórico Git — branch climatize-3.3-acesso-restrito
+Fonte: GitHub API, consulta em 08/12/2026.
+Branch consultada: climatize-3.3-acesso-restrito
+Head de código R1.54: abac955a3793e5fb17554e44b6f58ee6d2906f8d
+
+01. abac955a3793e5fb17554e44b6f58ee6d2906f8d | 2026-12-08T01:06:03Z | R1.54: cache do Marketing e remoção de contatos de exemplo | autor: ayranalmeidads-bot
+02. 965200be78599238f5c51023537a69db728d0127 | 2026-12-08T01:06:00Z | R1.54: modelos editáveis e pré-visualização no Marketing | autor: ayranalmeidads-bot
+03. 14e45bb93add4620d7af8c940c1104da95115508 | 2026-12-08T01:05:58Z | R1.54: estilos do bloco complementar de Marketing | autor: ayranalmeidads-bot
+04. 7a77928ebe9ad1d56d29b09523cdb598af0444d4 | 2026-12-07T03:49:18Z | R1.46: minutas legais 2.0 para licenciamento restrito e privacidade; aguardam identificação e publicação | autor: ayranalmeidads-bot
+05. 07abde8d92668f7cdb52f759b2661b02dfc5ae97 | 2026-12-07T03:32:20Z | R1.45: copia PDF de consulta do contrato publicado, com hash e estado do aceite | autor: ayranalmeidads-bot
+06. 9b6da6826e5b9beb1eb011a47da151786609ab9d | 2026-12-07T03:21:30Z | R1.44: tour completo, menu Mais, retorno à Central do Dia e correção do mock de convite | autor: ayranalmeidads-bot
+07. 4cf79ad663973189f98c1a40a2b765cefbf27d25 | 2026-12-07T03:16:05Z | R1.43: convite administrativo com confirmação explícita e senha própria na página existente | autor: ayranalmeidads-bot
+08. 421f9caae688596b5c0cbcdba98500786aa8788f | 2026-12-07T02:47:04Z | R1.42: corrige alias real de preview Cloudflare conforme deployment | autor: ayranalmeidads-bot
+09. bc955bd4280ea22df2ea059a06413d0b54fcb943 | 2026-12-07T02:37:09Z | R1.41: autenticação com origens HTTPS explícitas para Cloudflare e transição GitHub Pages | autor: ayranalmeidads-bot
+10. 5b7a1373b4f63af08364913c3611f775ae02f431 | 2026-12-07T01:51:22Z | R1.40: exibe recibo comercial e baixa PDF via proxy autenticado SQL18 | autor: ayranalmeidads-bot
+11. 4399ab054e18db5375b13ef5cd6e0df7fac83131 | 2026-12-07T01:38:28Z | R1.39: integra menu de licenças e aceites versionados, comprovantes privados (candidata SQL17) | autor: ayranalmeidads-bot
+12. 2c14cf9bb91ffd4a819ab41c943f65309b7f6783 | 2026-12-07T00:58:35Z | Climatize 3.3: integrate operational work orders and factual after-sales alerts (SQL15) | autor: ayranalmeidads-bot
+13. e68864224d757324103eeee3b9a2f7edb0f01733 | 2026-12-07T00:47:20Z | Climatize 3.3: integrate signed warranty certificates and history (SQL14) | autor: ayranalmeidads-bot
+14. 11c158b6c448c39c3948e4bbfc545a57a42ffb1b | 2026-12-07T00:36:47Z | Climatize 3.3: record actual service completion and warranty conditions (SQL13) | autor: ayranalmeidads-bot
+15. 139d2b7266fe30c6790702ea658f3bd7f83ce258 | 2026-12-07T00:02:40Z | Climatize 3.3: integrate signed receipts per reconciled payment (SQL12) | autor: ayranalmeidads-bot
+16. 2474d4f5503802a4fcecb2624e784f43f5cb748f | 2026-12-06T23:49:37Z | Climatize 3.3: validate dynamically created maintenance overlay in smoke test | autor: ayranalmeidads-bot
+17. eb9fb477214de037d96eb56df03c9e476bc34222 | 2026-12-06T23:49:03Z | Climatize 3.3: integrate private handwritten signature settings (SQL11) | autor: ayranalmeidads-bot
+18. 6821658099c6e6a4763b0bb5c47ba98158ff9601 | 2026-12-06T23:34:17Z | Climatize 3.3: reuse saved commercial profile for versioned quote PDFs | autor: ayranalmeidads-bot
+19. 6001cead18c00a1f76eb7548ac03757938265ddc | 2026-12-06T23:26:00Z | Climatize 3.3: integrate per-account commercial settings with SQL09 | autor: ayranalmeidads-bot
+20. 48c3f1e5604692c66492352a4f88a1eee07e3462 | 2026-12-06T22:22:06Z | Climatize 3.3: automatizar verificações estáticas sem credenciais | autor: ayranalmeidads-bot
+21. 6ed5320638d652e99c03ff21c942e5f7b9cf3cf6 | 2026-12-06T22:22:04Z | Climatize 3.3: smoke checks de sintaxe e integração DOM sem dados reais | autor: ayranalmeidads-bot
+22. 4ac081d75f5a4382b8a612bc7bb79123f80a7505 | 2026-12-06T22:21:47Z | Climatize 3.3: atalhos diretos e limitar atualização ao retornar à janela | autor: ayranalmeidads-bot
+23. 0727ba127c894814ba49702c23e318006d7d5e8a | 2026-12-06T22:19:48Z | Climatize 3.3: integrar duração, suporte e isolamento de mensagens | autor: ayranalmeidads-bot
+24. d8d1d96a4998a3add2322fe048d2098ddb111eed | 2026-12-06T22:19:45Z | Climatize 3.3: integrar duração, suporte e isolamento de mensagens | autor: ayranalmeidads-bot
+25. b05afc037065a7ab08d774a727638ff3af6834ae | 2026-12-06T22:19:43Z | Climatize 3.3: integrar duração, suporte e isolamento de mensagens | autor: ayranalmeidads-bot
+26. 88c3945ba707d5ceb17c9546d93471d620ff1919 | 2026-12-06T22:19:22Z | Climatize 3.3: conectar duração ao agendamento e orçamento | autor: ayranalmeidads-bot
+27. e2f563fcd228bb39e3f08dbee36c476235c7f1b4 | 2026-12-06T22:19:20Z | Climatize 3.3: seleção de duração reutilizando início e fim existentes | autor: ayranalmeidads-bot
+28. 24f93de89d706d4b13a582cc80d24171d621ed97 | 2026-12-06T22:18:51Z | Climatize 3.3: reforçar isolamento de leituras financeiras e logout | autor: ayranalmeidads-bot
+29. 98abed8939cbb251cbeae2dfc9a1b8f24ca4599f | 2026-12-06T22:18:32Z | Climatize 3.3: filtros de titular, invalidação de sessão e abertura do histórico | autor: ayranalmeidads-bot
+30. ac91e9d489c2d6247bee6117661157d848c7579d | 2026-12-06T22:18:08Z | Climatize 3.3: integrar Mini Central, atalhos, previsão, menu e pesquisa de clientes | autor: ayranalmeidads-bot
+31. 7680f7144511ed272f1ec9646edaa695116314f8 | 2026-12-06T22:17:13Z | Climatize 3.3: camada aditiva de dashboard e navegação | autor: ayranalmeidads-bot
+32. d4ad79c402eeda0648259103a29422d1ceff4ff3 | 2026-12-06T22:17:11Z | Climatize 3.3: camada aditiva de dashboard e navegação | autor: ayranalmeidads-bot
+33. f8d535f749c95209bd5b1ab24dec1cc3c224ef32 | 2026-12-06T22:11:43Z | Climatize 3.3: remove public signup (app.js) | autor: ayranalmeidads-bot
+34. 996594b9504165ade9757503ab2afa80babe38e0 | 2026-12-06T22:11:41Z | Climatize 3.3: remove public signup (financeiro-v23.js) | autor: ayranalmeidads-bot
+35. a78e614e6288602c4169c131c705fc25a622c273 | 2026-12-06T22:11:37Z | Climatize 3.3: remove public signup (index.html) | autor: ayranalmeidads-bot
+36. b67845b4eee012cde3b5134a355f49272312f50b | 2026-11-28T20:09:55Z | Add files via upload | autor: ayranalmeidads-bot
+37. 934ab4495464a5a8d4d8f3c18ca25b7178a2ff55 | 2026-11-28T19:59:30Z | Add files via upload | autor: ayranalmeidads-bot
+38. 7db029cead76c12fe0087ee84acff7c0cedb97db | 2026-11-28T19:46:04Z | Add files via upload | autor: ayranalmeidads-bot
+39. 590bac30f4457168db0c934895c41eb0718e6fe3 | 2026-11-28T15:50:20Z | Add files via upload | autor: ayranalmeidads-bot
+40. 9ca16b4efc9454fa32e0341e303f679c2153fde7 | 2026-11-28T03:16:00Z | Add files via upload | autor: ayranalmeidads-bot
+41. a21dd62c540557d2180d55436a100ee42c96c338 | 2026-11-19T00:02:58Z | Add files via upload | autor: ayranalmeidads-bot
+42. 88dfae3c92b34448bf8fcf5e0bbf3bc07d66ba43 | 2026-11-18T22:14:56Z | Add files via upload | autor: ayranalmeidads-bot
+43. 030e1bf0d95cc053315455b580c2aecc95688a4b | 2026-11-18T20:17:39Z | Add files via upload | autor: ayranalmeidads-bot
+44. 9588cb284ef8abc1a3a1614a1c1a108945707a5c | 2026-11-18T19:16:36Z | Add files via upload | autor: ayranalmeidads-bot
+45. 23685cb96b5aa0e6963c679f033b3a72b07f9efc | 2026-11-18T01:15:09Z | Add files via upload | autor: ayranalmeidads-bot
+46. 9f27733d1c5d75c324f01ce8cd803d289ac1cbc1 | 2026-11-18T01:11:05Z | termos.html | autor: ayranalmeidads-bot
+47. 13dcc1011edda02ef240cb61c1aaa38e496b6b7f | 2026-11-18T01:07:14Z | Add files via upload | autor: ayranalmeidads-bot
+48. 173eb3048b5f1c1259040199b27ac40bb06a1e21 | 2026-11-18T00:54:07Z | Add files via upload | autor: ayranalmeidads-bot
+49. 7db0317dd87b20cd9d40cebc98c18981f4d982eb | 2026-11-18T00:22:53Z | Add files via upload | autor: ayranalmeidads-bot
+50. ab3d5b25c50aefbbe8e1a1f5da1f1027e3c05dcf | 2026-11-18T00:08:55Z | Add files via upload | autor: ayranalmeidads-bot
+51. 359f8c793d1f964ea40f534b1cca30e1dd09be34 | 2026-11-17T23:51:07Z | Add files via upload | autor: ayranalmeidads-bot
+52. 632a6baf5cc0d738486d4548b59f118e7105873d | 2026-11-17T23:10:57Z | Add files via upload | autor: ayranalmeidads-bot
+53. e065c057c68af14d376693394cffd24304af2586 | 2026-11-14T18:46:36Z | Add files via upload | autor: ayranalmeidads-bot
+54. 15080b90206ebaf794046442b7a7c36f0255b9a6 | 2026-11-14T18:31:36Z | Add files via upload | autor: ayranalmeidads-bot
+55. 0e4eb84d96214cbd71daebd291b742976c1f9a59 | 2026-11-14T18:14:30Z | Add files via upload | autor: ayranalmeidads-bot
+56. c59eb30fc753423afb2025414fb6c0203d848260 | 2026-11-14T18:00:26Z | Add files via upload | autor: ayranalmeidads-bot
+57. bd59202f197fb58b0a6a127f5fb1170fb992b5e2 | 2026-11-07T20:07:31Z | Add files via upload | autor: ayranalmeidads-bot
+58. 930d0efbf45e846bb415354d8a9ee43944a80196 | 2026-11-03T20:12:22Z | app.js | autor: ayranalmeidads-bot
+59. 6368c0b99c5ec50520b399ac089b4ffad03bed25 | 2026-11-02T00:20:00Z | Add files via upload | autor: ayranalmeidads-bot
+60. 249e7a9379c7776131ab54185846784166765ab4 | 2026-11-02T00:07:00Z | Add files via upload | autor: ayranalmeidads-bot
+61. 22a5bdebff5a0aaf03782eb1100b5d18ce244d94 | 2026-11-02T00:05:16Z | Add files via upload | autor: ayranalmeidads-bot
+62. ad8727b2df1510520527f2a889a82c5295c25bf9 | 2026-11-01T23:53:52Z | Add files via upload | autor: ayranalmeidads-bot
+63. de13be3d7d7eade188c2493cd4326f3ad97720e4 | 2026-11-01T23:42:56Z | Add files via upload | autor: ayranalmeidads-bot
+64. 2787ed5e9b7529f3ec6d2a5fa62887bc9125a27a | 2026-11-01T23:22:47Z | Add files via upload | autor: ayranalmeidads-bot
+65. 6a17a0c1c78350119ce086ae7c05f727b5f15ba3 | 2026-11-01T23:15:18Z | style.css | autor: ayranalmeidads-bot
+66. f6b07d76decebcb650d2f1fea7733a4d167b7f44 | 2026-11-01T23:09:22Z | index.html | autor: ayranalmeidads-bot
+67. b4e0cc0f99320c93bd549aac6c71231a5b778e13 | 2026-11-01T23:05:44Z | Add files via upload | autor: ayranalmeidads-bot
+68. cee7a3ec554f123bd35b3fb9363c2e297877f362 | 2026-11-01T23:03:59Z | Add files via upload | autor: ayranalmeidads-bot
+69. fc4c189fb01e51d116469147480d41bdaf15294a | 2026-11-01T23:03:41Z | Add files via upload | autor: ayranalmeidads-bot
+70. 1cfd6c806183e012df277cd9c59d9d45fd29808e | 2026-11-01T22:41:12Z | Add files via upload | autor: ayranalmeidads-bot
+71. 7696fde56210323d85df59aad46b4bc2f336b8f9 | 2026-11-01T22:21:16Z | Add files via upload | autor: ayranalmeidads-bot
+72. 608ebfa7bd36ee2af15387bd69b27a46e4fca1c6 | 2026-11-01T22:04:11Z | Add files via upload | autor: ayranalmeidads-bot
+73. bad49796e0a8fe0b8725d8e46d4f7757c2425fba | 2026-11-01T21:54:38Z | Add files via upload | autor: ayranalmeidads-bot
+74. 1819a898b040eed06bf1122ab59d969286c7ba25 | 2026-11-01T21:52:17Z | Add files via upload | autor: ayranalmeidads-bot
+75. f8f8aa36bfaa7b13b0318de15e95460ca696ed2c | 2026-11-01T21:49:58Z | Add files via upload | autor: ayranalmeidads-bot
+76. a180b9177c7958cdf4a23b600e44c9ba4af160f9 | 2026-11-01T21:45:38Z | Add files via upload | autor: ayranalmeidads-bot
+77. dabc5c06f3ff03a24a3771236b560204a1859133 | 2026-11-01T21:35:32Z | Add files via upload | autor: ayranalmeidads-bot
