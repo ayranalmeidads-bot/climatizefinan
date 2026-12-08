@@ -1,0 +1,33 @@
+name: Export Climatize R155 source snapshot
+on:
+  push:
+    branches:
+      - archive/climatize-r155-package
+permissions:
+  contents: read
+jobs:
+  export-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact source commit
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build source ZIP without temporary packaging workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/climatize-source"
+          git archive --format=tar HEAD | tar -xf - -C "$RUNNER_TEMP/climatize-source"
+          rm -f "$RUNNER_TEMP/climatize-source/.github/workflows/export-climatize-r155.yml"
+          cd "$RUNNER_TEMP/climatize-source"
+          zip -qr "$RUNNER_TEMP/CLIMATIZE_REPOSITORIO_R155_SNAPSHOT.zip" .
+          sha256sum "$RUNNER_TEMP/CLIMATIZE_REPOSITORIO_R155_SNAPSHOT.zip" > "$RUNNER_TEMP/CLIMATIZE_REPOSITORIO_R155_SNAPSHOT.sha256"
+      - name: Upload source snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: CLIMATIZE_REPOSITORIO_R155_SNAPSHOT
+          path: |
+            ${{ runner.temp }}/CLIMATIZE_REPOSITORIO_R155_SNAPSHOT.zip
+            ${{ runner.temp }}/CLIMATIZE_REPOSITORIO_R155_SNAPSHOT.sha256
+          retention-days: 1
